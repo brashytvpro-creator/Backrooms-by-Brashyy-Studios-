@@ -1,0 +1,4762 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Backrooms level 0 DELUXE EDITION</title>
+    <!-- Three.js r128 pour le rendu 3D temps réel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #090907;
+            --panel-bg: rgba(14, 13, 10, 0.88);
+            --border-gold: rgba(229, 190, 83, 0.35);
+            --amber: #e5be53;
+            --amber-bright: #ffe082;
+            --phosphor: #58ff8a;
+            --danger: #ff4d4d;
+            --text-main: #f0ead6;
+            --text-muted: #9e9682;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        #vhs-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 5;
+            pointer-events: none;
+            background:
+                radial-gradient(circle at center, transparent 54%, rgba(0, 0, 0, 0.78) 100%),
+                repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0px, rgba(0, 0, 0, 0.16) 1px, transparent 1px, transparent 3px),
+                linear-gradient(180deg, rgba(255, 224, 130, 0.03) 0%, transparent 45%, rgba(0, 0, 0, 0.18) 100%);
+            transition: opacity 0.3s ease;
+        }
+
+        #vhs-layer.off {
+            opacity: 0;
+        }
+
+        #main-menu {
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: clamp(20px, 4vw, 48px);
+            background: linear-gradient(90deg, rgba(8, 8, 6, 0.92) 0%, rgba(8, 8, 6, 0.65) 52%, rgba(8, 8, 6, 0.25) 100%);
+            transition: opacity 0.45s ease, visibility 0.45s ease;
+        }
+
+        #main-menu.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .menu-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--amber);
+            letter-spacing: 0.12em;
+            border-bottom: 1px solid rgba(229, 190, 83, 0.2);
+            padding-bottom: 12px;
+        }
+
+        .menu-center {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 36px;
+            align-items: center;
+            max-width: 1240px;
+            width: 100%;
+            margin: auto 0;
+        }
+
+        @media (max-width: 860px) {
+            .menu-center {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            .wiki-dossier-card {
+                display: none;
+            }
+        }
+
+        .game-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.82rem;
+            color: var(--amber-bright);
+            background: linear-gradient(180deg, rgba(255, 224, 130, 0.16), rgba(180, 135, 32, 0.08));
+            border: 1px solid rgba(255, 214, 102, 0.55);
+            box-shadow: 0 3px 14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 248, 210, 0.25);
+            padding: 5px 12px;
+            border-radius: 6px;
+            margin-bottom: 14px;
+            letter-spacing: 0.1em;
+        }
+
+        .game-title {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: clamp(2.2rem, 5vw, 4.1rem);
+            line-height: 1.02;
+            background: linear-gradient(180deg, #fff5c2 0%, #f0c44d 48%, #9e7114 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            filter: drop-shadow(0 2px 0 #5e4107) drop-shadow(0 6px 18px rgba(229, 190, 83, 0.35));
+            letter-spacing: 0.04em;
+            margin-bottom: 8px;
+        }
+
+        .game-title span {
+            background: linear-gradient(180deg, #ffe98a 0%, #e5be53 55%, #8a600d 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            display: block;
+            font-size: clamp(1.3rem, 2.8vw, 2.2rem);
+            margin-top: 4px;
+        }
+
+        .game-subtitle {
+            color: var(--text-muted);
+            font-size: 0.98rem;
+            line-height: 1.6;
+            max-width: 540px;
+            margin-bottom: 28px;
+        }
+
+        .menu-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-width: 380px;
+        }
+
+        .menu-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            padding: 15px 22px;
+            border-radius: 10px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1.08rem;
+            letter-spacing: 0.08em;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(20, 19, 14, 0.82);
+            color: var(--text-main);
+            transition: all 0.2s ease;
+        }
+
+        .menu-btn:hover {
+            transform: translateX(8px);
+            border-color: var(--amber);
+            background: rgba(229, 190, 83, 0.16);
+            color: #fff;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+        }
+
+        .menu-btn.deluxe-bonus {
+            background: linear-gradient(180deg, #ffe28a 0%, #dfb037 52%, #9f7314 100%);
+            color: #161003;
+            font-weight: 700;
+            border: 1px solid #fff0a8;
+            box-shadow:
+                0 6px 0 #5e4207,
+                0 12px 26px rgba(229, 190, 83, 0.36),
+                inset 0 2px 1px rgba(255, 252, 224, 0.75);
+            text-shadow: 0 1px 0 rgba(255, 245, 195, 0.65);
+        }
+
+        .menu-btn.deluxe-bonus:hover {
+            transform: translateX(8px) translateY(-1px);
+            background: linear-gradient(180deg, #ffecad 0%, #ebc046 52%, #b0811b 100%);
+            color: #0e0a02;
+            box-shadow:
+                0 7px 0 #5e4207,
+                0 16px 32px rgba(255, 224, 130, 0.48),
+                inset 0 2px 1px rgba(255, 255, 240, 0.9);
+        }
+
+        .menu-btn.deluxe-bonus:active {
+            transform: translateX(8px) translateY(3px);
+            box-shadow:
+                0 2px 0 #5e4207,
+                0 6px 16px rgba(229, 190, 83, 0.28),
+                inset 0 2px 4px rgba(0, 0, 0, 0.25);
+        }
+
+        .menu-btn.primary {
+            background: linear-gradient(135deg, #e5be53, #c49a2c);
+            color: #12100a;
+            font-weight: 700;
+            border: none;
+            box-shadow: 0 8px 28px rgba(229, 190, 83, 0.28);
+        }
+
+        .menu-btn.primary:hover {
+            background: linear-gradient(135deg, #ffe082, #d9ae38);
+            color: #090805;
+        }
+
+        .mode-selector {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            max-width: none;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 560px) {
+            .mode-selector {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .mode-btn {
+            padding: 11px 12px;
+            border-radius: 10px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.84rem;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(18, 17, 12, 0.85);
+            color: var(--text-muted);
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .mode-btn:hover {
+            border-color: var(--amber);
+            color: var(--text-main);
+        }
+
+        .mode-btn.active {
+            background: rgba(229, 190, 83, 0.2);
+            border-color: var(--amber);
+            color: var(--amber-bright);
+            box-shadow: 0 0 18px rgba(229, 190, 83, 0.18);
+        }
+
+        .mode-btn.hell.active {
+            background: rgba(255, 56, 56, 0.22);
+            border-color: #ff4d4d;
+            color: #ff8a8a;
+            box-shadow: 0 0 20px rgba(255, 56, 56, 0.28);
+        }
+
+        .mode-btn.snail.active {
+            background: rgba(126, 200, 140, 0.2);
+            border-color: #7ec88c;
+            color: #b7f2c2;
+            box-shadow: 0 0 20px rgba(126, 200, 140, 0.25);
+        }
+
+        .mod-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .mod-chip {
+            padding: 7px 11px;
+            border-radius: 8px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.78rem;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(22, 20, 14, 0.85);
+            color: var(--text-muted);
+            transition: all 0.15s ease;
+        }
+
+        .mod-chip.active {
+            border-color: var(--phosphor);
+            background: rgba(88, 255, 138, 0.14);
+            color: var(--phosphor);
+        }
+
+        .wiki-dossier-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-gold);
+            border-radius: 14px;
+            padding: 24px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+        }
+
+        .dossier-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        .class-pill {
+            background: rgba(229, 190, 83, 0.18);
+            color: var(--amber-bright);
+            border: 1px solid var(--amber);
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+        }
+
+        .dossier-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 16px;
+            font-size: 0.85rem;
+        }
+
+        .d-stat {
+            background: rgba(255, 255, 255, 0.04);
+            padding: 10px 12px;
+            border-radius: 8px;
+            border-left: 3px solid var(--amber);
+        }
+
+        .d-stat span {
+            display: block;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            margin-bottom: 2px;
+        }
+
+        .dossier-quote {
+            font-style: italic;
+            font-size: 0.88rem;
+            color: #cfc7b0;
+            line-height: 1.55;
+            background: rgba(0, 0, 0, 0.35);
+            padding: 12px 14px;
+            border-radius: 8px;
+        }
+
+        .menu-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            background: rgba(6, 6, 4, 0.82);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-backdrop.hidden {
+            display: none;
+        }
+
+        .modal-box {
+            background: #12110c;
+            border: 1px solid var(--border-gold);
+            border-radius: 14px;
+            max-width: 640px;
+            width: 100%;
+            max-height: 86vh;
+            overflow-y: auto;
+            padding: 28px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+        }
+
+        .modal-title {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1.4rem;
+            color: var(--amber);
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+            padding-bottom: 10px;
+        }
+
+        .close-x {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            border-radius: 8px;
+            padding: 6px 12px;
+            cursor: pointer;
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        .close-x:hover {
+            border-color: var(--amber);
+            color: var(--amber);
+        }
+
+        .setting-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+            gap: 16px;
+        }
+
+        .setting-row label {
+            font-size: 0.94rem;
+            color: var(--text-main);
+        }
+
+        .setting-row small {
+            display: block;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        input[type="range"] {
+            accent-color: var(--amber);
+            width: 150px;
+            cursor: pointer;
+        }
+
+        select {
+            background: #1d1b14;
+            color: #fff;
+            border: 1px solid var(--border-gold);
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        #hud {
+            position: fixed;
+            inset: 0;
+            z-index: 15;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px;
+        }
+
+        #hud.hidden {
+            display: none;
+        }
+
+        .hud-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .vhs-cam-info {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1.15rem;
+            color: #fff;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .rec-led {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ff3333;
+            box-shadow: 0 0 10px #ff3333;
+            animation: blink 1.1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0.15; }
+        }
+
+        .hud-right-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            pointer-events: auto;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .compass-badge {
+            background: rgba(12, 11, 8, 0.85);
+            border: 1px solid rgba(88, 255, 138, 0.35);
+            color: var(--phosphor);
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.82rem;
+            cursor: pointer;
+            transition: border-color 0.2s, transform 0.15s;
+        }
+
+        .compass-badge:hover {
+            border-color: var(--amber);
+            transform: translateY(-1px);
+        }
+
+        .location-tag {
+            background: rgba(12, 11, 8, 0.8);
+            border: 1px solid var(--border-gold);
+            border-radius: 10px;
+            padding: 8px 14px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.92rem;
+            color: var(--amber);
+            text-align: right;
+        }
+
+        .btn-pause-hud {
+            background: rgba(12, 11, 8, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: #fff;
+            border-radius: 10px;
+            padding: 9px 14px;
+            font-family: 'Share Tech Mono', monospace;
+            cursor: pointer;
+        }
+
+        .btn-pause-hud:hover {
+            border-color: var(--amber);
+            color: var(--amber);
+        }
+
+        #center-reticle {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            pointer-events: none;
+        }
+
+        .reticle-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.65);
+            box-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
+            transition: transform 0.15s, background 0.15s;
+        }
+
+        .reticle-dot.interactive {
+            transform: scale(2.1);
+            background: var(--phosphor);
+            box-shadow: 0 0 12px var(--phosphor);
+        }
+
+        #action-prompt {
+            background: rgba(10, 10, 8, 0.88);
+            border: 1px solid var(--phosphor);
+            color: var(--phosphor);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.88rem;
+            padding: 6px 14px;
+            border-radius: 8px;
+            opacity: 0;
+            transition: opacity 0.15s;
+        }
+
+        #action-prompt.visible {
+            opacity: 1;
+        }
+
+        #toast-msg {
+            position: fixed;
+            top: 125px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(14, 13, 10, 0.92);
+            border: 1px solid var(--amber);
+            color: #fff;
+            font-size: 0.92rem;
+            padding: 10px 20px;
+            border-radius: 10px;
+            max-width: 90vw;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.25s;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+        }
+
+        @media (max-width: 768px), (pointer: coarse) {
+            #toast-msg {
+                top: 88px;
+                font-size: 0.38rem;
+                line-height: 1.25;
+                padding: 4px 8px;
+                border-radius: 5px;
+                max-width: 78vw;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+            }
+        }
+
+        #toast-msg.visible {
+            opacity: 1;
+        }
+
+        .hud-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .vitals-panel {
+            background: rgba(10, 10, 8, 0.82);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 12px;
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 240px;
+        }
+
+        .bar-item {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .bar-head {
+            display: flex;
+            justify-content: space-between;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.78rem;
+            color: #d6ceb8;
+        }
+
+        .bar-bg {
+            width: 100%;
+            height: 7px;
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .bar-val {
+            height: 100%;
+            width: 100%;
+            transition: width 0.2s;
+        }
+
+        .inventory-quick {
+            display: flex;
+            gap: 10px;
+            pointer-events: auto;
+            flex-wrap: wrap;
+        }
+
+        .inv-card {
+            background: rgba(10, 10, 8, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: 'Share Tech Mono', monospace;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+
+        .inv-card:hover {
+            border-color: var(--amber);
+        }
+
+        #emf-widget {
+            background: rgba(10, 10, 8, 0.85);
+            border: 1px solid rgba(229, 190, 83, 0.35);
+            border-radius: 10px;
+            padding: 8px 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.82rem;
+            transition: opacity 0.25s;
+            cursor: pointer;
+        }
+
+        .emf-leds {
+            display: flex;
+            gap: 4px;
+        }
+
+        .emf-led {
+            width: 10px;
+            height: 16px;
+            border-radius: 2px;
+            background: rgba(255, 255, 255, 0.12);
+            transition: background 0.1s, box-shadow 0.1s;
+        }
+
+        #sanity-vignette {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 4;
+            box-shadow: inset 0 0 120px rgba(180, 15, 15, 0);
+            transition: box-shadow 0.2s;
+        }
+
+        #mobile-pad {
+            position: fixed;
+            bottom: 105px;
+            left: 20px;
+            right: 20px;
+            display: none;
+            justify-content: space-between;
+            align-items: flex-end;
+            pointer-events: none;
+            z-index: 18;
+        }
+
+        @media (pointer: coarse) {
+            #mobile-pad {
+                display: flex;
+            }
+        }
+
+        .dpad-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 46px);
+            grid-template-rows: repeat(2, 46px);
+            gap: 6px;
+            pointer-events: auto;
+        }
+
+        .mobile-action-cluster {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 8px;
+            pointer-events: auto;
+        }
+
+        .mobile-action-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .m-btn {
+            background: rgba(18, 17, 12, 0.82);
+            border: 1px solid var(--border-gold);
+            color: #fff;
+            border-radius: 10px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.92rem;
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+    </style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+<div id="sanity-vignette"></div>
+<div id="vhs-layer"></div>
+
+<!-- Menu principal -->
+<div id="main-menu">
+    <div class="menu-top-bar">
+        <span>ARCHIVE M.E.G. // BASE DE DONNÉES OFFICIELLE DU WIKI</span>
+        <span>CAM-04 • 60HZ FLUORESCENT</span>
+    </div>
+
+    <div class="menu-center">
+        <div>
+            <div class="game-badge">✦ DELUXE EDITION • PBR RELIEF & ÉCLAIRAGE DYNAMIQUE</div>
+            <h1 class="game-title">
+                BACKROOMS LEVEL 0
+                <span>DELUXE EDITION : « LE HALL »</span>
+            </h1>
+            <p class="game-subtitle">
+                Édition Deluxe remasterisée avec textures PBR en relief (Normal & Roughness Maps), éclairages néons locaux scintillants, brouillard adaptatif, particules et génération infinie fidèle au Wiki Backrooms.
+            </p>
+
+            <nav class="menu-nav">
+                <button class="menu-btn primary" id="btn-play">
+                    <span>▶ DÉMARRER L'EXPLORATION</span>
+                    <span>[ALÉATOIRE]</span>
+                </button>
+                <button class="menu-btn deluxe-bonus" id="btn-open-bonus">
+                    <span>✦ BONUS DELUXE</span>
+                    <span>[EXTRAS]</span>
+                </button>
+                <button class="menu-btn" id="btn-open-lore">
+                    <span>📁 ARCHIVES DU WIKI (NIVEAU 0)</span>
+                    <span>[LORE]</span>
+                </button>
+                <button class="menu-btn" id="btn-open-settings">
+                    <span>⚙ PARAMÈTRES CAMÉRA & AUDIO</span>
+                    <span>[OPTIONS]</span>
+                </button>
+                <button class="menu-btn" id="btn-open-controls">
+                    <span>🎮 COMMANDES & CONTRÔLES</span>
+                    <span>[AIDE]</span>
+                </button>
+            </nav>
+        </div>
+
+        <aside class="wiki-dossier-card">
+            <div class="dossier-header">
+                <strong style="color:var(--amber); font-size:1.05rem;">DOSSIER : NIVEAU 0</strong>
+                <span class="class-pill">CLASSE 1</span>
+            </div>
+            <div class="dossier-stats">
+                <div class="d-stat">
+                    <span>ENVIRONNEMENT</span>
+                    Niveau 0 Infini (Chunks Auto)
+                </div>
+                <div class="d-stat">
+                    <span>VARIATIONS WIKI</span>
+                    Piliers, Trou, Arche & Red Rooms
+                </div>
+                <div class="d-stat">
+                    <span>ÉQUIPEMENT M.E.G.</span>
+                    Lampe, Balises, Radar EMF
+                </div>
+                <div class="d-stat">
+                    <span>APERÇU DELUXE</span>
+                    Démo Niveau 1 (« L'Entrepôt »)
+                </div>
+            </div>
+            <p class="dossier-quote">
+                « Si vous n'êtes pas prudent et que vous faites un no-clip hors de la réalité aux mauvais endroits, vous finirez dans les Backrooms, où il n'y a rien d'autre que la puanteur de la vieille moquette humide, la folie du mono-jaune et le bruit de fond incessant des néons au bourdonnement maximal. »
+            </p>
+        </aside>
+    </div>
+
+    <div class="menu-footer">
+        <span>MOTEUR 3D WEBGL • CONTRÔLE CAMÉRA HYBRIDE (SOURIS / GLISSER / CLAVIER)</span>
+        <span>ÉDITION ARCHIVE FRANÇAISE</span>
+    </div>
+</div>
+
+<!-- Modales -->
+<div class="modal-backdrop hidden" id="modal-bonus">
+    <div class="modal-box">
+        <div class="modal-title">
+            <span>✦ SECTION BONUS DELUXE</span>
+            <button class="close-x" data-close="modal-bonus">FERMER [X]</button>
+        </div>
+        <div id="bonus-content" style="display:flex; flex-direction:column; gap:14px; font-size:0.93rem; line-height:1.6; color:#dfd7c2;">
+            <p style="color:var(--text-muted);">Choisissez un mode bonus pour <strong style="color:var(--amber);">Backrooms level 0 DELUXE EDITION</strong> :</p>
+            <div class="mode-selector" role="group" aria-label="Choix du mode bonus">
+                <button class="mode-btn active" id="btn-mode-speedrun" type="button">SPEEDRUN MOD</button>
+                <button class="mode-btn hell" id="btn-mode-hell" type="button">HELL MOD</button>
+                <button class="mode-btn snail" id="btn-mode-snail" type="button">SNAIL MOD</button>
+                <button class="mode-btn" id="btn-mode-fog" type="button">FOG / BLACKOUT</button>
+                <button class="mode-btn" id="btn-mode-noalmond" type="button">NO-ALMOND MOD</button>
+                <button class="mode-btn hell" id="btn-mode-redrush" type="button">RED ROOM RUSH</button>
+            </div>
+
+            <div>
+                <div style="font-family:'Share Tech Mono', monospace; font-size:0.8rem; color:var(--amber); margin-bottom:6px;">MODIFICATEURS COMBINABLES</div>
+                <div class="mod-grid">
+                    <button class="mod-chip" id="mod-thick-fog" type="button">+ BROUILLARD ÉPAIS</button>
+                    <button class="mod-chip" id="mod-fast-drain" type="button">+ BATTERIE X1.5</button>
+                    <button class="mod-chip" id="mod-high-madness" type="button">+ FOLIE X1.5</button>
+                </div>
+            </div>
+
+            <div style="font-size:0.84rem; color:var(--text-muted); background:rgba(255,255,255,0.03); padding:10px 12px; border-radius:8px; border-left:3px solid var(--amber);">
+                <strong>SPEEDRUN MOD :</strong> Vitesse boostée, minuteur <code>MM:SS.cc</code> & codes désactivés.<br>
+                <strong>HELL MOD :</strong> Santé -2×, loots ÷2 et sortie à ≥300m.<br>
+                <strong>SNAIL MOD :</strong> Sans stamina, 200% vie, vitesse 75% et sortie à ≤100m.<br>
+                <strong>FOG / BLACKOUT :</strong> Brouillard dense et néons très affaiblis.<br>
+                <strong>NO-ALMOND MOD :</strong> Aucune Eau d'Amande disponible ; gérez votre lucidité et vos zones sûres.<br>
+                <strong>RED ROOM RUSH :</strong> Red Rooms fréquentes à fort risque mental et meilleur loot.
+            </div>
+
+            <div style="background:rgba(88, 255, 138, 0.06); border:1px solid rgba(88, 255, 138, 0.32); border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; gap:8px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; font-family:'Share Tech Mono', monospace;">
+                    <strong style="color:var(--phosphor); font-size:0.95rem;">▸ DÉMO PROCHAIN JEU : NIVEAU 1 (« L'ENTREPÔT »)</strong>
+                    <span class="class-pill" style="border-color:var(--phosphor); color:var(--phosphor); background:rgba(88,255,138,0.12);">APERÇU NIVEAU 1</span>
+                </div>
+                <p style="font-size:0.84rem; color:#cfc7b0; margin:0;">
+                    Explorez un aperçu jouable du Niveau 1 : béton brut, piliers industriels, tuyaux au plafond, brouillard froid et balise de sortie.
+                </p>
+                <button class="menu-btn" id="btn-launch-level1-demo" type="button" style="border-color:rgba(88,255,138,0.55); color:var(--phosphor); background:rgba(14,24,18,0.9);">
+                    <span>▶ JOUER LA DÉMO DU NIVEAU 1</span>
+                    <span>[DÉMO]</span>
+                </button>
+            </div>
+
+            <button class="menu-btn primary" id="btn-bonus-launch" type="button" style="max-width:none; margin-top:4px;">
+                <span>▶ LANCER DIRECTEMENT</span>
+                <span>[JOUER]</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-backdrop hidden" id="modal-lore">
+    <div class="modal-box">
+        <div class="modal-title">
+            <span>📁 ARCHIVE WIKI — NIVEAU 0</span>
+            <button class="close-x" data-close="modal-lore">FERMER [X]</button>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:14px; font-size:0.93rem; line-height:1.6; color:#dfd7c2;">
+            <p><strong style="color:var(--amber);">Architecture Non-Euclidienne :</strong> Le Niveau 0 s'étend à l'infini grâce à la génération automatique par chunks autour de votre position. Utilisez vos <strong>bâtons lumineux chimiques [G]</strong> pour baliser vos couloirs.</p>
+            <p><strong style="color:var(--amber);">Variation des Piliers :</strong> De vastes salles en grille ou treillis abritent des piliers plus fins que les murs standards. La moquette y est moins humide et plus sèche, et les chemins arrière peuvent se déplacer légèrement lors de l'exploration.</p>
+            <p><strong style="color:var(--amber);">Variation d'Arche :</strong> Des murs pâles percés d'arcades marquent des salles de transition stables. La moquette y est particulièrement profonde et imbibée de liquide, fatiguant davantage l'endurance à la course.</p>
+            <p><strong style="color:var(--amber);">Variation du Trou :</strong> Des fosses carrées très profondes s'ouvrent dans le sol en motif de grille, séparées par d'étroites arêtes de moquette.</p>
+            <p><strong style="color:#ff5252;">Red Rooms :</strong> Sections isolées à teinte cramoisie, moquette épaisse et rugueuse et papier peint écaillé. La santé mentale y chute très vite : faites demi-tour immédiatement.</p>
+        </div>
+    </div>
+</div>
+
+<div class="modal-backdrop hidden" id="modal-settings">
+    <div class="modal-box">
+        <div class="modal-title">
+            <span>⚙ PARAMÈTRES CAMÉRA & RENDU</span>
+            <button class="close-x" data-close="modal-settings">APPLIQUER [X]</button>
+        </div>
+
+        <div class="setting-row">
+            <div>
+                <label for="opt-sens">Sensibilité de la Caméra</label>
+                <small>Vitesse de rotation horizontale et verticale</small>
+            </div>
+            <input type="range" id="opt-sens" min="0.4" max="2.5" step="0.1" value="1.1">
+        </div>
+
+        <div class="setting-row">
+            <div>
+                <label for="opt-fov">Champ de Vision (FOV)</label>
+                <small>Angle de vue de l'objectif caméra (65° à 95°)</small>
+            </div>
+            <input type="range" id="opt-fov" min="65" max="95" step="5" value="72">
+        </div>
+
+        <div class="setting-row">
+            <div>
+                <label for="opt-bob">Balancement de marche (Head-Bob)</label>
+                <small>Réduire si vous êtes sensible au mal des transports</small>
+            </div>
+            <select id="opt-bob">
+                <option value="1" selected>Réaliste (100%)</option>
+                <option value="0.4">Léger (40%)</option>
+                <option value="0">Désactivé (Fixe)</option>
+            </select>
+        </div>
+
+        <div class="setting-row">
+            <div>
+                <label for="opt-vhs">Filtre Caméra VHS 1989</label>
+                <small>Lignes de balayage analogiques et vignettage</small>
+            </div>
+            <select id="opt-vhs">
+                <option value="on" selected>Activé</option>
+                <option value="off">Désactivé (Image nette)</option>
+            </select>
+        </div>
+
+        <div class="setting-row">
+            <div>
+                <label for="opt-fullscreen">Mode Plein Écran</label>
+                <small>Masque la barre du navigateur (idéal sur mobile)</small>
+            </div>
+            <select id="opt-fullscreen">
+                <option value="off" selected>Fenêtré</option>
+                <option value="on">Plein écran</option>
+            </select>
+        </div>
+
+        <div class="setting-row">
+            <div>
+                <label for="opt-vol">Volume Audio (Bourdonnement 60Hz)</label>
+                <small>Intensité des néons, pas et effets sonores</small>
+            </div>
+            <input type="range" id="opt-vol" min="0" max="1" step="0.05" value="0.6">
+        </div>
+
+        <div class="setting-row">
+            <div>
+                <label for="opt-qual">Qualité Graphique (FPS)</label>
+                <small>Réduit la résolution interne si votre PC lag</small>
+            </div>
+            <select id="opt-qual">
+                <option value="0.65" selected>Équilibré (Fluide • 65%)</option>
+                <option value="1.0">Haute Qualité (100%)</option>
+                <option value="0.5">Performance Max (50%)</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+<div class="modal-backdrop hidden" id="modal-controls">
+    <div class="modal-box">
+        <div class="modal-title">
+            <span>🎮 GUIDE DE LA CAMÉRA & COMMANDES</span>
+            <button class="close-x" data-close="modal-controls">COMPRIS [X]</button>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px; font-family:'Share Tech Mono', monospace; font-size:0.88rem;">
+            <div class="d-stat"><span>DÉPLACEMENT</span>Z Q S D / W A S D</div>
+            <div class="d-stat"><span>CAMÉRA 3D</span>Souris (Clic ou Glisser) + Flèches</div>
+            <div class="d-stat"><span>COURIR (BRUYANT)</span>Maintenir SHIFT</div>
+            <div class="d-stat"><span>LAMPE TORCHE</span>Touche F</div>
+            <div class="d-stat"><span>BÂTON LUMINEUX</span>Touche G (Balisage)</div>
+            <div class="d-stat"><span>RADAR EMF & BOUSSOLE</span>Touches R et C</div>
+            <div class="d-stat"><span>INTERAGIR / FOUILLER</span>Touche E</div>
+            <div class="d-stat"><span>EAU D'AMANDE / PILE</span>Touches 1 et 2</div>
+        </div>
+        <p style="font-size:0.88rem; color:#b5ad98; line-height:1.5;">
+            <strong>Caméra hybride garantie :</strong> Cliquez dans l'écran 3D pour verrouiller la souris en mode FPS. Si votre navigateur bloque le verrouillage, maintenez simplement le clic gauche en glissant la souris, ou utilisez les touches <strong>← → ↑ ↓</strong>.
+        </p>
+    </div>
+</div>
+
+<div class="modal-backdrop hidden" id="doc-modal">
+    <div class="modal-box">
+        <div class="modal-title">
+            <span id="doc-modal-title">DOCUMENT M.E.G.</span>
+            <button class="close-x" id="btn-close-doc">REPRENDRE [E]</button>
+        </div>
+        <div id="doc-modal-body" style="white-space:pre-line; line-height:1.65; color:#e6dec8; font-size:0.96rem;"></div>
+    </div>
+</div>
+
+<div class="modal-backdrop hidden" id="pause-modal">
+    <div class="modal-box" style="max-width:440px; text-align:center;">
+        <div class="modal-title" style="justify-content:center;">
+            <span>⏸ ENREGISTREMENT EN PAUSE</span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:12px; margin-top:18px;">
+            <button class="menu-btn primary" id="btn-resume"><span>▶ REPRENDRE L'EXPLORATION</span></button>
+            <button class="menu-btn" id="btn-pause-settings"><span>⚙ PARAMÈTRES CAMÉRA</span></button>
+            <button class="menu-btn" id="btn-quit-menu"><span>⌂ RETOUR AU MENU PRINCIPAL</span></button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-backdrop hidden" id="end-modal">
+    <div class="modal-box" style="max-width:520px; text-align:center;">
+        <div class="modal-title" style="justify-content:center;">
+            <span id="end-heading" style="color:var(--phosphor);">NO-CLIP RÉUSSI — NIVEAU 0 TERMINÉ</span>
+        </div>
+        <p id="end-desc" style="color:#d8d0ba; line-height:1.6; margin:16px 0 24px 0;"></p>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+            <button class="menu-btn primary" id="btn-replay"><span>↻ NOUVELLE EXPLORATION ALÉATOIRE</span></button>
+            <button class="menu-btn" id="btn-end-level1-demo" type="button" style="border-color:rgba(88,255,138,0.5); color:var(--phosphor);"><span>▸ ESSAYER LA DÉMO DU NIVEAU 1</span></button>
+            <button class="menu-btn" id="btn-end-menu"><span>⌂ RETOUR AU MENU PRINCIPAL</span></button>
+        </div>
+    </div>
+</div>
+
+<!-- HUD en jeu -->
+<div id="hud" class="hidden">
+    <div class="hud-header">
+        <div class="vhs-cam-info">
+            <div class="rec-led"></div>
+            <div>
+                <div>REC // <span id="hud-timer">00:00:00</span> <span id="hud-speedrun-badge" style="display:none; color:var(--amber);">⚡ SPEEDRUN</span></div>
+                <div style="font-size:1rem; color:#cfc7b0;">ARCHIVES : <span id="hud-notes">0/5</span> • SEED #<span id="hud-seed">0000</span></div>
+            </div>
+        </div>
+
+        <div class="hud-right-group">
+            <button class="compass-badge" id="btn-compass-ping" title="Orientation vers la faille No-Clip [C]">
+                SORTIE [C] : <strong id="hud-exit-dist">--m</strong> • <strong id="hud-exit-dir">--</strong>
+            </button>
+            <div id="emf-widget" title="Détecteur EMF [R] — Mesure les anomalies et la sortie">
+                <span style="color:var(--amber);">EMF [R]</span>
+                <div class="emf-leds">
+                    <div class="emf-led" id="emf-1"></div>
+                    <div class="emf-led" id="emf-2"></div>
+                    <div class="emf-led" id="emf-3"></div>
+                    <div class="emf-led" id="emf-4"></div>
+                    <div class="emf-led" id="emf-5"></div>
+                </div>
+            </div>
+            <div class="location-tag">
+                <div id="hud-sector">NIVEAU 0 — LE HALL</div>
+                <div style="font-size:0.75rem; color:#c8bfa6;"><span id="hud-mode-tag">DELUXE • CLASSE 1</span></div>
+            </div>
+            <button class="btn-pause-hud" id="btn-hud-pause">⏸ PAUSE [P]</button>
+        </div>
+    </div>
+
+    <div id="toast-msg"></div>
+
+    <div id="center-reticle">
+        <div class="reticle-dot" id="reticle-dot"></div>
+        <div id="action-prompt">[E] INTERAGIR</div>
+    </div>
+
+    <div id="mobile-pad">
+        <div class="dpad-grid">
+            <div></div>
+            <button class="m-btn" data-key="KeyW">▲</button>
+            <div></div>
+            <button class="m-btn" data-key="KeyA">◄</button>
+            <button class="m-btn" data-key="KeyS">▼</button>
+            <button class="m-btn" data-key="KeyD">►</button>
+        </div>
+        <div class="mobile-action-cluster">
+            <button class="m-btn" id="m-sprint">[SHIFT] COURIR</button>
+            <div class="mobile-action-row">
+                <button class="m-btn" id="m-interact">[E] ACTION</button>
+                <button class="m-btn" id="m-flash">[F] LAMPE</button>
+                <button class="m-btn" id="m-glow">[G] BALISE</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="hud-footer">
+        <div class="vitals-panel">
+            <div class="bar-item">
+                <div class="bar-head"><span>SANTÉ MENTALE</span><span id="txt-sanity">100%</span></div>
+                <div class="bar-bg"><div class="bar-val" id="fill-sanity" style="background:#4da6ff;"></div></div>
+            </div>
+            <div class="bar-item">
+                <div class="bar-head"><span>ENDURANCE</span><span id="txt-stamina">100%</span></div>
+                <div class="bar-bg"><div class="bar-val" id="fill-stamina" style="background:#58ff8a;"></div></div>
+            </div>
+            <div class="bar-item">
+                <div class="bar-head"><span>BATTERIE LAMPE [F]</span><span id="txt-battery">100%</span></div>
+                <div class="bar-bg"><div class="bar-val" id="fill-battery" style="background:#e5be53;"></div></div>
+            </div>
+        </div>
+
+        <div class="inventory-quick">
+            <div class="inv-card" id="btn-use-almond" title="Boire de l'Eau d'Amande [1]">
+                <span style="font-size:1.4rem;">🧴</span>
+                <div>
+                    <div style="font-size:0.82rem; color:#fff;">Eau d'Amande <span style="color:var(--phosphor);">[1]</span></div>
+                    <div style="font-size:0.76rem; color:#b8b09c;">Qté : <strong id="txt-almond">1</strong></div>
+                </div>
+            </div>
+            <div class="inv-card" id="btn-use-battery" title="Recharger la lampe torche [2]">
+                <span style="font-size:1.4rem;">🔋</span>
+                <div>
+                    <div style="font-size:0.82rem; color:#fff;">Pile M.E.G. <span style="color:var(--phosphor);">[2]</span></div>
+                    <div style="font-size:0.76rem; color:#b8b09c;">Qté : <strong id="txt-batteries">1</strong></div>
+                </div>
+            </div>
+            <div class="inv-card" id="btn-drop-glow" title="Poser un bâton lumineux au sol [G]">
+                <span style="font-size:1.4rem;">🧪</span>
+                <div>
+                    <div style="font-size:0.82rem; color:#fff;">Bâton Lum. <span style="color:var(--phosphor);">[G]</span></div>
+                    <div style="font-size:0.76rem; color:#b8b09c;">Qté : <strong id="txt-glowsticks">4</strong></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ==========================================
+// 1. MOTEUR AUDIO PROCÉDURAL (WEB AUDIO API)
+// ==========================================
+class Level0Audio {
+    constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.humGain = null;
+        this.volume = 0.6;
+        this.started = false;
+    }
+
+    init() {
+        if (this.started) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioCtx();
+
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = this.volume;
+        this.masterGain.connect(this.ctx.destination);
+
+        const osc60 = this.ctx.createOscillator();
+        const osc120 = this.ctx.createOscillator();
+        osc60.type = 'sawtooth';
+        osc60.frequency.value = 60;
+        osc120.type = 'triangle';
+        osc120.frequency.value = 120;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 240;
+
+        this.humGain = this.ctx.createGain();
+        this.humGain.gain.value = 0.08;
+
+        osc60.connect(filter);
+        osc120.connect(filter);
+        filter.connect(this.humGain);
+        this.humGain.connect(this.masterGain);
+
+        osc60.start();
+        osc120.start();
+        this.started = true;
+    }
+
+    setVolume(v) {
+        this.volume = v;
+        if (this.masterGain && this.ctx) {
+            this.masterGain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05);
+        }
+    }
+
+    update(inDarkZone, sanity) {
+        if (!this.started) return;
+        const targetHum = inDarkZone ? 0.015 : (0.075 + (100 - sanity) * 0.0008);
+        this.humGain.gain.setTargetAtTime(targetHum, this.ctx.currentTime, 0.25);
+    }
+
+    playSurfaceStep(surfaceType = 'standard', isSprinting = false, fatigueRatio = 0) {
+        if (!this.started) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        let startFreq = isSprinting ? 85 : 65;
+        let endFreq = 28;
+        let peakGain = isSprinting ? 0.14 : 0.08;
+        let duration = 0.1;
+
+        if (surfaceType === 'arch') {
+            startFreq *= 0.82;
+            endFreq = 22;
+            peakGain *= 1.15;
+            duration = 0.13;
+        } else if (surfaceType === 'pillar') {
+            startFreq *= 1.12;
+            endFreq = 36;
+            peakGain *= 0.92;
+            duration = 0.085;
+        } else if (surfaceType === 'red') {
+            startFreq *= 0.9;
+            endFreq = 24;
+            peakGain *= 1.2;
+            duration = 0.12;
+        }
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(startFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+
+        gain.gain.setValueAtTime(peakGain, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration + 0.01);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + duration + 0.01);
+
+        if (fatigueRatio > 0.35 && Math.random() < fatigueRatio * 0.45) {
+            const breath = this.ctx.createOscillator();
+            const bGain = this.ctx.createGain();
+            breath.type = 'triangle';
+            breath.frequency.setValueAtTime(140, now);
+            breath.frequency.exponentialRampToValueAtTime(85, now + 0.22);
+            bGain.gain.setValueAtTime(0.001, now);
+            bGain.gain.linearRampToValueAtTime(0.03 * fatigueRatio, now + 0.08);
+            bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+            breath.connect(bGain);
+            bGain.connect(this.masterGain);
+            breath.start(now);
+            breath.stop(now + 0.25);
+        }
+    }
+
+    playClick(freq = 620) {
+        if (!this.started) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.06);
+    }
+
+    playDistantSound() {
+        if (!this.started) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(95 + Math.random() * 45, now);
+        osc.frequency.exponentialRampToValueAtTime(36, now + 1.3);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.07, now + 0.2);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 1.4);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 1.4);
+    }
+
+    playEntityScreech(intensity = 1.0) {
+        if (!this.started) return;
+        const now = this.ctx.currentTime;
+        const osc1 = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc1.type = 'sawtooth';
+        osc2.type = 'square';
+        osc1.frequency.setValueAtTime(190, now);
+        osc1.frequency.exponentialRampToValueAtTime(68, now + 0.75);
+        osc2.frequency.setValueAtTime(203, now);
+        osc2.frequency.exponentialRampToValueAtTime(54, now + 0.75);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.22 * intensity, now + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(this.masterGain);
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + 0.8);
+        osc2.stop(now + 0.8);
+    }
+
+    playEmfBeep(level) {
+        if (!this.started || level <= 1) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(550 + level * 140, now);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.07);
+    }
+}
+
+const sound = new Level0Audio();
+
+// ==========================================
+// 2. GÉNÉRATEUR DE TEXTURES HAUTE DÉFINITION
+// ==========================================
+function generateNormalMapFromHeight(heightCanvas, strength = 2.2) {
+    const w = heightCanvas.width;
+    const h = heightCanvas.height;
+    const srcCtx = heightCanvas.getContext('2d');
+    const src = srcCtx.getImageData(0, 0, w, h).data;
+
+    const normCanvas = document.createElement('canvas');
+    normCanvas.width = w;
+    normCanvas.height = h;
+    const dstCtx = normCanvas.getContext('2d');
+    const dstImg = dstCtx.createImageData(w, h);
+    const dst = dstImg.data;
+
+    const getH = (x, y) => {
+        const wx = (x + w) % w;
+        const wy = (y + h) % h;
+        const idx = (wy * w + wx) * 4;
+        return (src[idx] + src[idx + 1] + src[idx + 2]) / (3 * 255);
+    };
+
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+            const hL = getH(x - 1, y);
+            const hR = getH(x + 1, y);
+            const hU = getH(x, y - 1);
+            const hD = getH(x, y + 1);
+
+            const dx = (hL - hR) * strength;
+            const dy = (hU - hD) * strength;
+            const dz = 1.0;
+            const invLen = 1.0 / Math.hypot(dx, dy, dz);
+
+            const idx = (y * w + x) * 4;
+            dst[idx] = Math.round(((dx * invLen) * 0.5 + 0.5) * 255);
+            dst[idx + 1] = Math.round(((dy * invLen) * 0.5 + 0.5) * 255);
+            dst[idx + 2] = Math.round(((dz * invLen) * 0.5 + 0.5) * 255);
+            dst[idx + 3] = 255;
+        }
+    }
+    dstCtx.putImageData(dstImg, 0, 0);
+    const tex = new THREE.CanvasTexture(normCanvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+}
+
+function generateRoughnessMapFromHeight(heightCanvas, minRough = 0.65, maxRough = 0.96) {
+    const w = heightCanvas.width;
+    const h = heightCanvas.height;
+    const srcCtx = heightCanvas.getContext('2d');
+    const src = srcCtx.getImageData(0, 0, w, h).data;
+
+    const roughCanvas = document.createElement('canvas');
+    roughCanvas.width = w;
+    roughCanvas.height = h;
+    const dstCtx = roughCanvas.getContext('2d');
+    const dstImg = dstCtx.createImageData(w, h);
+    const dst = dstImg.data;
+
+    for (let i = 0; i < src.length; i += 4) {
+        const lum = (src[i] + src[i + 1] + src[i + 2]) / (3 * 255);
+        const r = Math.max(0, Math.min(1, minRough + (1 - lum) * (maxRough - minRough)));
+        const byteVal = Math.round(r * 255);
+        dst[i] = byteVal;
+        dst[i + 1] = byteVal;
+        dst[i + 2] = byteVal;
+        dst[i + 3] = 255;
+    }
+
+    dstCtx.putImageData(dstImg, 0, 0);
+    const tex = new THREE.CanvasTexture(roughCanvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+}
+
+function createLevel0Materials() {
+    const wallCanvas = document.createElement('canvas');
+    wallCanvas.width = 512;
+    wallCanvas.height = 512;
+    const wCtx = wallCanvas.getContext('2d');
+
+    wCtx.fillStyle = '#c8b256';
+    wCtx.fillRect(0, 0, 512, 512);
+
+    for (let x = 0; x < 512; x += 64) {
+        wCtx.fillStyle = 'rgba(155, 132, 42, 0.25)';
+        wCtx.fillRect(x, 0, 14, 512);
+
+        wCtx.strokeStyle = 'rgba(130, 108, 30, 0.35)';
+        wCtx.lineWidth = 2;
+        for (let y = 24; y < 440; y += 64) {
+            wCtx.beginPath();
+            wCtx.moveTo(x + 38, y);
+            wCtx.lineTo(x + 48, y + 16);
+            wCtx.lineTo(x + 38, y + 32);
+            wCtx.lineTo(x + 28, y + 16);
+            wCtx.closePath();
+            wCtx.stroke();
+        }
+    }
+
+    for (let i = 0; i < 4500; i++) {
+        const gx = Math.random() * 512;
+        const gy = Math.random() * 512;
+        wCtx.fillStyle = Math.random() > 0.5 ? 'rgba(255,245,180,0.06)' : 'rgba(75,60,15,0.08)';
+        wCtx.fillRect(gx, gy, 3, 3);
+    }
+    const dampGrad = wCtx.createLinearGradient(0, 390, 0, 485);
+    dampGrad.addColorStop(0, 'rgba(65, 52, 16, 0)');
+    dampGrad.addColorStop(1, 'rgba(55, 42, 12, 0.45)');
+    wCtx.fillStyle = dampGrad;
+    wCtx.fillRect(0, 390, 512, 95);
+
+    wCtx.fillStyle = '#4a3918';
+    wCtx.fillRect(0, 482, 512, 30);
+    wCtx.fillStyle = '#33260e';
+    wCtx.fillRect(0, 482, 512, 4);
+
+    const wallTex = new THREE.CanvasTexture(wallCanvas);
+    wallTex.wrapS = THREE.RepeatWrapping;
+    wallTex.wrapT = THREE.RepeatWrapping;
+    wallTex.anisotropy = 4;
+    const wallNormal = generateNormalMapFromHeight(wallCanvas, 1.8);
+
+    const manilaCanvas = document.createElement('canvas');
+    manilaCanvas.width = 512;
+    manilaCanvas.height = 512;
+    const mCtx = manilaCanvas.getContext('2d');
+    mCtx.fillStyle = '#d8be7a';
+    mCtx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 5000; i++) {
+        mCtx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(90,70,25,0.07)';
+        mCtx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+    }
+    mCtx.fillStyle = '#5c4620';
+    mCtx.fillRect(0, 482, 512, 30);
+    const manilaTex = new THREE.CanvasTexture(manilaCanvas);
+
+    const archWallCanvas = document.createElement('canvas');
+    archWallCanvas.width = 512;
+    archWallCanvas.height = 512;
+    const aCtx = archWallCanvas.getContext('2d');
+    aCtx.fillStyle = '#e7dec5';
+    aCtx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 3800; i++) {
+        aCtx.fillStyle = Math.random() > 0.5 ? 'rgba(255,253,245,0.09)' : 'rgba(110,98,64,0.06)';
+        aCtx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+    }
+    aCtx.fillStyle = '#8b7e5c';
+    aCtx.fillRect(0, 486, 512, 26);
+    const archWallTex = new THREE.CanvasTexture(archWallCanvas);
+
+    const redWallCanvas = document.createElement('canvas');
+    redWallCanvas.width = 512;
+    redWallCanvas.height = 512;
+    const rwCtx = redWallCanvas.getContext('2d');
+    rwCtx.fillStyle = '#5e1111';
+    rwCtx.fillRect(0, 0, 512, 512);
+    for (let x = 0; x < 512; x += 64) {
+        rwCtx.fillStyle = 'rgba(145, 22, 22, 0.35)';
+        rwCtx.fillRect(x, 0, 12, 512);
+    }
+    for (let p = 0; p < 16; p++) {
+        const px = 20 + ((p * 73) % 440);
+        const py = 20 + ((p * 97) % 420);
+        const pw = 26 + (p % 3) * 14;
+        const ph = 40 + (p % 4) * 18;
+        rwCtx.fillStyle = '#991b1b';
+        rwCtx.fillRect(px, py, pw, ph);
+        rwCtx.strokeStyle = '#df534f';
+        rwCtx.lineWidth = 2;
+        rwCtx.strokeRect(px, py, pw, ph);
+    }
+    for (let i = 0; i < 4000; i++) {
+        rwCtx.fillStyle = (i % 2 === 0) ? 'rgba(255, 95, 95, 0.07)' : 'rgba(18, 0, 0, 0.25)';
+        rwCtx.fillRect((i * 37) % 512, (i * 53) % 512, 2, 2);
+    }
+    const redWallTex = new THREE.CanvasTexture(redWallCanvas);
+    redWallTex.wrapS = THREE.RepeatWrapping;
+    redWallTex.wrapT = THREE.RepeatWrapping;
+
+    const redCarpetCanvas = document.createElement('canvas');
+    redCarpetCanvas.width = 512;
+    redCarpetCanvas.height = 512;
+    const rcCtx = redCarpetCanvas.getContext('2d');
+    rcCtx.fillStyle = '#4a0c0c';
+    rcCtx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 24000; i++) {
+        const gx = (i * 29) % 512;
+        const gy = (i * 61) % 512;
+        rcCtx.fillStyle = (i % 3 === 0) ? 'rgba(155, 28, 28, 0.32)' : 'rgba(18, 2, 2, 0.38)';
+        rcCtx.fillRect(gx, gy, 3, 3);
+    }
+    const redCarpetTex = new THREE.CanvasTexture(redCarpetCanvas);
+    redCarpetTex.wrapS = THREE.RepeatWrapping;
+    redCarpetTex.wrapT = THREE.RepeatWrapping;
+
+    const floorCanvas = document.createElement('canvas');
+    floorCanvas.width = 512;
+    floorCanvas.height = 512;
+    const fCtx = floorCanvas.getContext('2d');
+    fCtx.fillStyle = '#8b7736';
+    fCtx.fillRect(0, 0, 512, 512);
+
+    fCtx.strokeStyle = 'rgba(42, 34, 12, 0.22)';
+    fCtx.lineWidth = 2;
+    for (let g = 0; g <= 512; g += 128) {
+        fCtx.beginPath();
+        fCtx.moveTo(g, 0);
+        fCtx.lineTo(g, 512);
+        fCtx.stroke();
+
+        fCtx.beginPath();
+        fCtx.moveTo(0, g);
+        fCtx.lineTo(512, g);
+        fCtx.stroke();
+    }
+
+    for (let i = 0; i < 24000; i++) {
+        const shade = Math.random();
+        fCtx.fillStyle = shade > 0.68
+            ? 'rgba(186, 162, 78, 0.28)'
+            : (shade > 0.28 ? 'rgba(92, 76, 28, 0.34)' : 'rgba(42, 32, 10, 0.42)');
+        fCtx.fillRect(Math.random() * 512, Math.random() * 512, 2 + Math.random() * 2, 2 + Math.random() * 2);
+    }
+
+    for (let p = 0; p < 18; p++) {
+        const px = Math.random() * 512;
+        const py = Math.random() * 512;
+        const pr = 16 + Math.random() * 34;
+        const dampPatch = fCtx.createRadialGradient(px, py, 2, px, py, pr);
+        dampPatch.addColorStop(0, 'rgba(38, 29, 8, 0.26)');
+        dampPatch.addColorStop(1, 'rgba(38, 29, 8, 0)');
+        fCtx.fillStyle = dampPatch;
+        fCtx.beginPath();
+        fCtx.arc(px, py, pr, 0, Math.PI * 2);
+        fCtx.fill();
+    }
+
+    const floorTex = new THREE.CanvasTexture(floorCanvas);
+    floorTex.wrapS = THREE.RepeatWrapping;
+    floorTex.wrapT = THREE.RepeatWrapping;
+    floorTex.anisotropy = 4;
+
+    const dryCarpetCanvas = document.createElement('canvas');
+    dryCarpetCanvas.width = 512;
+    dryCarpetCanvas.height = 512;
+    const drCtx = dryCarpetCanvas.getContext('2d');
+    drCtx.fillStyle = '#a89658';
+    drCtx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 18000; i++) {
+        const s = Math.random();
+        drCtx.fillStyle = s > 0.55
+            ? 'rgba(206, 188, 122, 0.22)'
+            : 'rgba(118, 102, 48, 0.18)';
+        drCtx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+    }
+    const dryCarpetTex = new THREE.CanvasTexture(dryCarpetCanvas);
+    dryCarpetTex.wrapS = THREE.RepeatWrapping;
+    dryCarpetTex.wrapT = THREE.RepeatWrapping;
+
+    const deepCarpetCanvas = document.createElement('canvas');
+    deepCarpetCanvas.width = 512;
+    deepCarpetCanvas.height = 512;
+    const dCtx = deepCarpetCanvas.getContext('2d');
+    dCtx.fillStyle = '#a68d54';
+    dCtx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 26000; i++) {
+        const s = Math.random();
+        dCtx.fillStyle = s > 0.62
+            ? 'rgba(196, 172, 108, 0.25)'
+            : 'rgba(72, 58, 24, 0.28)';
+        dCtx.fillRect(Math.random() * 512, Math.random() * 512, 3, 3);
+    }
+    for (let p = 0; p < 16; p++) {
+        const px = Math.random() * 512;
+        const py = Math.random() * 512;
+        const pr = 22 + Math.random() * 38;
+        const wet = dCtx.createRadialGradient(px, py, 3, px, py, pr);
+        wet.addColorStop(0, 'rgba(54, 42, 16, 0.24)');
+        wet.addColorStop(1, 'rgba(54, 42, 16, 0)');
+        dCtx.fillStyle = wet;
+        dCtx.beginPath();
+        dCtx.arc(px, py, pr, 0, Math.PI * 2);
+        dCtx.fill();
+    }
+    const deepCarpetTex = new THREE.CanvasTexture(deepCarpetCanvas);
+    deepCarpetTex.wrapS = THREE.RepeatWrapping;
+    deepCarpetTex.wrapT = THREE.RepeatWrapping;
+
+    const shaftCanvas = document.createElement('canvas');
+    shaftCanvas.width = 256;
+    shaftCanvas.height = 512;
+    const sCtx = shaftCanvas.getContext('2d');
+    const shaftGrad = sCtx.createLinearGradient(0, 0, 0, 512);
+    shaftGrad.addColorStop(0.0, '#6e5c26');
+    shaftGrad.addColorStop(0.12, '#3b3012');
+    shaftGrad.addColorStop(0.35, '#171309');
+    shaftGrad.addColorStop(0.65, '#070604');
+    shaftGrad.addColorStop(1.0, '#000000');
+    sCtx.fillStyle = shaftGrad;
+    sCtx.fillRect(0, 0, 256, 512);
+
+    for (let i = 0; i < 2400; i++) {
+        const sx = Math.random() * 256;
+        const sy = Math.random() * 512;
+        const sh = 8 + Math.random() * 28;
+        sCtx.fillStyle = Math.random() > 0.5 ? 'rgba(0,0,0,0.28)' : 'rgba(120,100,45,0.08)';
+        sCtx.fillRect(sx, sy, 2, sh);
+    }
+    const shaftTex = new THREE.CanvasTexture(shaftCanvas);
+
+    const ceilCanvas = document.createElement('canvas');
+    ceilCanvas.width = 512;
+    ceilCanvas.height = 512;
+    const cCtx = ceilCanvas.getContext('2d');
+    cCtx.fillStyle = '#b9ad84';
+    cCtx.fillRect(0, 0, 512, 512);
+    cCtx.strokeStyle = '#6e6549';
+    cCtx.lineWidth = 6;
+    cCtx.strokeRect(0, 0, 256, 256);
+    cCtx.strokeRect(256, 0, 256, 256);
+    cCtx.strokeRect(0, 256, 256, 256);
+    cCtx.strokeRect(256, 256, 256, 256);
+    for (let i = 0; i < 3500; i++) {
+        cCtx.fillStyle = 'rgba(55, 48, 30, 0.28)';
+        cCtx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+    }
+    const ceilTex = new THREE.CanvasTexture(ceilCanvas);
+    ceilTex.wrapS = THREE.RepeatWrapping;
+    ceilTex.wrapT = THREE.RepeatWrapping;
+    ceilTex.anisotropy = 4;
+
+    const floorNormal = generateNormalMapFromHeight(floorCanvas, 2.6);
+    const ceilNormal = generateNormalMapFromHeight(ceilCanvas, 2.2);
+    const redWallNormal = generateNormalMapFromHeight(redWallCanvas, 2.4);
+    const redCarpetNormal = generateNormalMapFromHeight(redCarpetCanvas, 3.0);
+
+    const wallRoughness = generateRoughnessMapFromHeight(wallCanvas, 0.72, 0.95);
+    const floorRoughness = generateRoughnessMapFromHeight(floorCanvas, 0.78, 0.98);
+    const deepCarpetRoughness = generateRoughnessMapFromHeight(deepCarpetCanvas, 0.42, 0.92);
+    const ceilRoughness = generateRoughnessMapFromHeight(ceilCanvas, 0.80, 0.96);
+    const redCarpetRoughness = generateRoughnessMapFromHeight(redCarpetCanvas, 0.85, 0.99);
+
+    return {
+        wall: new THREE.MeshStandardMaterial({
+            map: wallTex,
+            normalMap: wallNormal,
+            normalScale: new THREE.Vector2(0.68, 0.68),
+            roughnessMap: wallRoughness,
+            roughness: 0.86,
+            metalness: 0.04
+        }),
+        manilaWall: new THREE.MeshStandardMaterial({
+            map: manilaTex,
+            normalMap: wallNormal,
+            normalScale: new THREE.Vector2(0.42, 0.42),
+            roughnessMap: wallRoughness,
+            roughness: 0.8,
+            metalness: 0.05
+        }),
+        archWall: new THREE.MeshStandardMaterial({
+            map: archWallTex,
+            normalMap: wallNormal,
+            normalScale: new THREE.Vector2(0.38, 0.38),
+            roughnessMap: wallRoughness,
+            roughness: 0.82,
+            metalness: 0.04
+        }),
+        redWall: new THREE.MeshStandardMaterial({
+            map: redWallTex,
+            normalMap: redWallNormal,
+            normalScale: new THREE.Vector2(0.95, 0.95),
+            roughnessMap: wallRoughness,
+            color: 0xff6262,
+            emissive: new THREE.Color(0x420808),
+            emissiveIntensity: 0.54,
+            roughness: 0.88,
+            metalness: 0.04
+        }),
+        deepCarpet: new THREE.MeshStandardMaterial({
+            map: deepCarpetTex,
+            normalMap: floorNormal,
+            normalScale: new THREE.Vector2(0.85, 0.85),
+            roughnessMap: deepCarpetRoughness,
+            roughness: 0.76,
+            metalness: 0.08
+        }),
+        dryCarpet: new THREE.MeshStandardMaterial({
+            map: dryCarpetTex,
+            normalMap: floorNormal,
+            normalScale: new THREE.Vector2(0.62, 0.62),
+            roughnessMap: floorRoughness,
+            roughness: 0.86,
+            metalness: 0.02
+        }),
+        redCarpet: new THREE.MeshStandardMaterial({
+            map: redCarpetTex,
+            normalMap: redCarpetNormal,
+            normalScale: new THREE.Vector2(1.05, 1.05),
+            roughnessMap: redCarpetRoughness,
+            color: 0xe04e4e,
+            emissive: new THREE.Color(0x280505),
+            emissiveIntensity: 0.42,
+            roughness: 0.97,
+            metalness: 0.02
+        }),
+        noclipWall: new THREE.MeshStandardMaterial({
+            map: wallTex,
+            normalMap: wallNormal,
+            emissive: new THREE.Color(0x7d6218),
+            emissiveIntensity: 0.72,
+            roughness: 0.32
+        }),
+        floor: new THREE.MeshStandardMaterial({
+            map: floorTex,
+            normalMap: floorNormal,
+            normalScale: new THREE.Vector2(0.8, 0.8),
+            roughnessMap: floorRoughness,
+            roughness: 0.91,
+            metalness: 0.04
+        }),
+        shaftWall: new THREE.MeshStandardMaterial({
+            map: shaftTex,
+            roughness: 0.96,
+            metalness: 0.02,
+            side: THREE.DoubleSide
+        }),
+        ceil: new THREE.MeshStandardMaterial({
+            map: ceilTex,
+            normalMap: ceilNormal,
+            normalScale: new THREE.Vector2(0.75, 0.75),
+            roughnessMap: ceilRoughness,
+            roughness: 0.88
+        })
+    };
+}
+
+// ==========================================
+// 3. GÉNÉRATEUR PROCÉDURAL INFINI PAR CHUNKS
+// ==========================================
+const CELL_SIZE = 4.0;
+const WALL_HEIGHT = 3.6;
+const CHUNK_SIZE = 16;
+const LOAD_RADIUS = 1;
+const UNLOAD_RADIUS = 2;
+
+let currentSeed = 0;
+let spawnCell = { x: 1, z: 1 };
+let exitCell = { x: 40, z: 40 };
+let manilaCenter = { x: 21, z: 21 };
+const pitHazards = [];
+const loadedChunks = new Map();
+const pillarRoomsRegistry = [];
+const pendingChunkQueue = [];
+const pendingChunkKeys = new Set();
+let sharedInteractableAssets = null;
+let sharedGeosAndMats = null;
+const interactables = [];
+
+function hash2D(x, z, seed = currentSeed) {
+    let h = Math.imul(x ^ seed, 374761393) + Math.imul(z ^ (seed >> 3), 668265263);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+
+function getCellAt(gx, gz) {
+    const cx = Math.floor(gx / CHUNK_SIZE);
+    const cz = Math.floor(gz / CHUNK_SIZE);
+    const chunk = loadedChunks.get(`${cx},${cz}`);
+    if (!chunk) return 1;
+    const lx = ((gx % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
+    const lz = ((gz % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
+    return chunk.grid[lz][lx];
+}
+
+function rebuildPitHazardsList() {
+    pitHazards.length = 0;
+    for (const chunk of loadedChunks.values()) {
+        for (const pit of chunk.pits) {
+            pitHazards.push(pit);
+        }
+    }
+}
+
+function rebuildInteractablesList() {
+    interactables.length = 0;
+    for (const chunk of loadedChunks.values()) {
+        for (const item of chunk.interactables) {
+            interactables.push(item);
+        }
+    }
+}
+
+function createChunk(cx, cz, sharedAssets) {
+    const key = `${cx},${cz}`;
+    if (loadedChunks.has(key)) return loadedChunks.get(key);
+
+    const redThreshold = (typeof redRoomRushMode !== 'undefined' && redRoomRushMode) ? 0.62 : 0.88;
+    const isRedRoom = (cx !== 0 || cz !== 0) && hash2D(cx, cz, currentSeed + 909) > redThreshold;
+    const forcePillar = !isRedRoom && (cx !== 0 || cz !== 0) && hash2D(cx, cz, currentSeed + 707) > (1 - (1 - 0.52) / 1.5);
+    const hasManila = !isRedRoom && (cx !== 0 || cz !== 0) && !forcePillar && hash2D(cx, cz, currentSeed + 202) > (1 - (1 - 0.45) / 1.5);
+    const hasArchway = !isRedRoom && (cx !== 0 || cz !== 0) && !hasManila && !forcePillar && hash2D(cx, cz, currentSeed + 505) > (1 - (1 - 0.42) / 1.5);
+    const hasPillars = forcePillar;
+
+    const grid = Array.from({ length: CHUNK_SIZE }, () => Array(CHUNK_SIZE).fill(1));
+    const baseGx = cx * CHUNK_SIZE;
+    const baseGz = cz * CHUNK_SIZE;
+
+    for (let lz = 0; lz < CHUNK_SIZE; lz++) {
+        for (let lx = 0; lx < CHUNK_SIZE; lx++) {
+            const gx = baseGx + lx;
+            const gz = baseGz + lz;
+
+            if (Math.abs(gx - 1) <= 2 && Math.abs(gz - 1) <= 2) {
+                grid[lz][lx] = 0;
+                continue;
+            }
+
+            const onMainRoad = (gx % 2 === 1) || (gz % 2 === 1);
+            const rVal = hash2D(gx, gz);
+            if (onMainRoad && rVal > 0.22) {
+                grid[lz][lx] = 0;
+            } else if (!onMainRoad && rVal < 0.24) {
+                grid[lz][lx] = 0;
+            }
+        }
+    }
+
+    const chunkGroup = new THREE.Group();
+    const dummy = new THREE.Object3D();
+    const chunkLights = [];
+    const chunkInteractables = [];
+    const chunkPits = [];
+
+    if (isRedRoom) {
+        const rx0 = 3;
+        const rz0 = 3;
+        const rw = 10;
+        const rh = 10;
+        for (let z = rz0 - 1; z <= rz0 + rh + 1; z++) {
+            for (let x = rx0 - 1; x <= rx0 + rw + 1; x++) {
+                const isBorder = (z === rz0 - 1 || z === rz0 + rh + 1 || x === rx0 - 1 || x === rx0 + rw + 1);
+                grid[z][x] = isBorder ? 1 : 8;
+            }
+        }
+        grid[rz0 + 5][rx0 - 1] = 8;
+        grid[rz0 + 5][rx0 - 2] = 0;
+        grid[rz0 + 5][rx0 + rw + 1] = 8;
+        grid[rz0 + 5][rx0 + rw + 2] = 0;
+
+        chunkInteractables.push(createInteractableMesh('crate', (baseGx + rx0 + 2) * CELL_SIZE, (baseGz + rz0 + 2) * CELL_SIZE, chunkGroup));
+        chunkInteractables.push(createInteractableMesh('doc', (baseGx + rx0 + rw - 2) * CELL_SIZE, (baseGz + rz0 + rh - 2) * CELL_SIZE, chunkGroup, 4));
+    }
+
+    if (hasManila) {
+        const mx = 6;
+        const mz = 6;
+        manilaCenter = { x: baseGx + mx + 1, z: baseGz + mz + 1 };
+        for (let z = mz - 1; z <= mz + 3; z++) {
+            for (let x = mx - 1; x <= mx + 3; x++) {
+                grid[z][x] = (z === mz - 1 || z === mz + 3 || x === mx - 1 || x === mx + 3) ? 1 : 3;
+            }
+        }
+        grid[mz][mx - 1] = 0;
+        grid[mz][mx - 2] = 0;
+        grid[mz + 1][mx - 1] = 0;
+        grid[mz + 2][mx + 3] = 0;
+        grid[mz + 2][mx + 4] = 0;
+
+        chunkInteractables.push(createInteractableMesh('crate', (baseGx + mx) * CELL_SIZE, (baseGz + mz) * CELL_SIZE, chunkGroup));
+        if (!noAlmondMode) {
+            chunkInteractables.push(createInteractableMesh('almond', (baseGx + mx + 2) * CELL_SIZE, (baseGz + mz) * CELL_SIZE, chunkGroup));
+        }
+        chunkInteractables.push(createInteractableMesh('battery', (baseGx + mx + 2) * CELL_SIZE, (baseGz + mz + 2) * CELL_SIZE, chunkGroup));
+        chunkInteractables.push(createInteractableMesh('doc', (baseGx + mx) * CELL_SIZE, (baseGz + mz + 2) * CELL_SIZE, chunkGroup, 3));
+    }
+
+    const archLineCells = new Set();
+    if (hasArchway) {
+        const ax = 3;
+        const az = 3;
+        const roomW = 11;
+        const roomH = 11;
+        for (let z = az - 1; z <= az + roomH; z++) {
+            for (let x = ax - 1; x <= ax + roomW; x++) {
+                const isBorder = (z === az - 1 || z === az + roomH || x === ax - 1 || x === ax + roomW);
+                grid[z][x] = isBorder ? 1 : 6;
+            }
+        }
+
+        grid[az + 1][ax - 1] = 0;
+        grid[az + 1][ax - 2] = 0;
+        grid[az + roomH - 2][ax + roomW] = 0;
+        grid[az + roomH - 2][ax + roomW + 1] = 0;
+
+        const archRows = [az + 3, az + 6, az + 9];
+        for (const rowZ of archRows) {
+            for (let x = ax + 2; x <= ax + roomW - 2; x++) {
+                archLineCells.add(`${x},${rowZ}`);
+            }
+        }
+
+        if (!noAlmondMode) {
+            const archAlmond = createInteractableMesh('almond', (baseGx + ax + 2) * CELL_SIZE, (baseGz + az + 1) * CELL_SIZE, chunkGroup);
+            chunkInteractables.push(archAlmond);
+        }
+        const archDoc = createInteractableMesh('doc', (baseGx + ax + roomW - 2) * CELL_SIZE, (baseGz + az + roomH - 2) * CELL_SIZE, chunkGroup, 1);
+        chunkInteractables.push(archDoc);
+    }
+
+    const pillarCells = new Set();
+    if (hasPillars) {
+        const px0 = 1;
+        const pz0 = 1;
+        const pw = CHUNK_SIZE - 2;
+        const ph = CHUNK_SIZE - 2;
+        for (let z = pz0; z <= pz0 + ph; z++) {
+            for (let x = px0; x <= px0 + pw; x++) {
+                const isBorder = (z === pz0 || z === pz0 + ph || x === px0 || x === px0 + pw);
+                grid[z][x] = isBorder ? 1 : 7;
+            }
+        }
+
+        grid[pz0][px0 + 3] = 7;
+        grid[pz0][px0 + 4] = 7;
+        grid[pz0 + ph][px0 + pw - 3] = 7;
+        grid[pz0 + ph][px0 + pw - 4] = 7;
+        grid[pz0 + 3][px0] = 7;
+        grid[pz0 + 4][px0] = 7;
+        grid[pz0 + ph - 3][px0 + pw] = 7;
+        grid[pz0 + ph - 4][px0 + pw] = 7;
+
+        const shiftSeed = Math.floor((typeof player !== 'undefined' ? player.elapsed : 0) / 25);
+        for (let z = pz0 + 2; z <= pz0 + ph - 2; z += 2) {
+            for (let x = px0 + 2; x <= px0 + pw - 2; x += 2) {
+                const jitterRoll = hash2D(x + shiftSeed, z - shiftSeed, currentSeed + 719);
+                const px = (jitterRoll > 0.86 && x + 1 <= px0 + pw - 1) ? x + 1 : x;
+                const pz = (jitterRoll < 0.14 && z + 1 <= pz0 + ph - 1) ? z + 1 : z;
+                pillarCells.add(`${px},${pz}`);
+            }
+        }
+
+        const safeWorldX = (baseGx + px0 + 3) * CELL_SIZE;
+        const safeWorldZ = (baseGz + pz0 + 2) * CELL_SIZE;
+        if (!pillarRoomsRegistry.some(r => r.cx === cx && r.cz === cz)) {
+            pillarRoomsRegistry.push({ cx, cz, x: safeWorldX, z: safeWorldZ });
+        }
+
+        chunkInteractables.push(createInteractableMesh('battery', (baseGx + px0 + 2) * CELL_SIZE, (baseGz + pz0 + 2) * CELL_SIZE, chunkGroup));
+        chunkInteractables.push(createInteractableMesh('crate', (baseGx + px0 + pw - 2) * CELL_SIZE, (baseGz + pz0 + 2) * CELL_SIZE, chunkGroup));
+        chunkInteractables.push(createInteractableMesh('doc', (baseGx + px0 + Math.floor(pw / 2)) * CELL_SIZE, (baseGz + pz0 + ph - 2) * CELL_SIZE, chunkGroup, 2));
+    }
+
+    for (let lz = 1; lz < CHUNK_SIZE - 1; lz++) {
+        for (let lx = 1; lx < CHUNK_SIZE - 1; lx++) {
+            const gx = baseGx + lx;
+            const gz = baseGz + lz;
+            if (grid[lz][lx] === 0 && Math.hypot(gx - 1, gz - 1) > 8) {
+                const darkNoise = hash2D(Math.floor(gx / 9), Math.floor(gz / 9), currentSeed + 303);
+                if (darkNoise > (1 - (1 - 0.76) / 1.5)) {
+                    grid[lz][lx] = 2;
+                }
+            }
+        }
+    }
+
+    const hasPits = !isRedRoom && (cx !== 0 || cz !== 0) && (!hasManila || hash2D(cx, cz, currentSeed + 412) > 0.75) && !hasPillars && hash2D(cx, cz, currentSeed + 404) > (1 - (1 - 0.35) / 1.5);
+    if (hasPits) {
+        const px = hasManila ? 1 : (2 + Math.floor(hash2D(cx, cz, currentSeed + 405) * 2));
+        const pz = hasManila ? 1 : (2 + Math.floor(hash2D(cx, cz, currentSeed + 406) * 2));
+        const pw = hasManila ? 3 : (7 + Math.floor(hash2D(cx, cz, currentSeed + 407) * 5));
+        const ph = hasManila ? 3 : (7 + Math.floor(hash2D(cx, cz, currentSeed + 408) * 5));
+        for (let z = pz; z < Math.min(CHUNK_SIZE - 1, pz + ph); z++) {
+            for (let x = px; x < Math.min(CHUNK_SIZE - 1, px + pw); x++) {
+                const gx = baseGx + x;
+                const gz = baseGz + z;
+                const nearManila = hasManila && x >= 4 && x <= 10 && z >= 4 && z <= 10;
+                const nearArch = hasArchway && x >= 2 && x <= 14 && z >= 2 && z <= 14;
+                if (!nearManila && !nearArch && Math.hypot(gx - 1, gz - 1) > 7 && grid[z][x] !== 3 && grid[z][x] !== 6 && grid[z][x] !== 7 && grid[z][x] !== 8) {
+                    grid[z][x] = 5;
+                }
+            }
+        }
+    }
+
+    if ((typeof hellMode !== 'undefined' && hellMode) || (typeof snailMode !== 'undefined' && snailMode)) {
+        if (cx === exitChunkCoord.cx && cz === exitChunkCoord.cz) {
+            const ex = exitLocalCoord.lx;
+            const ez = exitLocalCoord.lz;
+            for (let z = ez - 2; z <= ez + 2; z++) {
+                for (let x = ex - 2; x <= ex + 2; x++) {
+                    if (x >= 0 && x < CHUNK_SIZE && z >= 0 && z < CHUNK_SIZE) {
+                        grid[z][x] = 0;
+                        pillarCells.delete(`${x},${z}`);
+                        archLineCells.delete(`${x},${z}`);
+                    }
+                }
+            }
+            grid[ez][ex] = 4;
+            exitCell = { x: baseGx + ex, z: baseGz + ez };
+        }
+    }
+
+    const {
+        floorTileGeo, ceilTileGeo, wallGeo, neonFrameGeo,
+        neonMatOn, neonMatOff, pitLipMat, pitVoidMat,
+        pitLipNSGeo, pitLipEWGeo, pitInnerWallGeo, pitVoidGeo,
+        archLowWallGeo, archLintelGeo, archPostGeo, archCurveGeo,
+        pillarColumnGeo, neonGlowGeo, neonGlowMat, neonOuterGlowGeo, neonOuterGlowMat,
+        baseboardGeo, baseboardMat
+    } = sharedAssets;
+
+    const floorTileMatrices = [];
+    const deepCarpetMatrices = [];
+    const dryCarpetMatrices = [];
+    const redCarpetMatrices = [];
+    const ceilTileMatrices = [];
+    const stdWallMatrices = [];
+    const manilaWallMatrices = [];
+    const archWallMatrices = [];
+    const redWallMatrices = [];
+    const baseboardMatrices = [];
+    const archLowWallMatrices = [];
+    const archLintelMatrices = [];
+    const archPostMatrices = [];
+    const archCurveMatrices = [];
+    const pillarColumnMatrices = [];
+    const neonOnMatrices = [];
+    const neonOffMatrices = [];
+    const neonGlowMatrices = [];
+    const neonOuterGlowMatrices = [];
+    const pitLipNSMatrices = [];
+    const pitLipEWMatrices = [];
+    const pitVoidMatrices = [];
+    const pitWallMatrices = [];
+
+    const pitDepth = 9.0;
+    const subCount = 2;
+    const subCellSize = CELL_SIZE / subCount;
+    const ridgeWidth = 0.24;
+    const pitOpening = subCellSize - ridgeWidth;
+    const ridgeHeight = 0.06;
+
+    for (let lz = 0; lz < CHUNK_SIZE; lz++) {
+        for (let lx = 0; lx < CHUNK_SIZE; lx++) {
+            const cell = grid[lz][lx];
+            const gx = baseGx + lx;
+            const gz = baseGz + lz;
+            const wx = gx * CELL_SIZE;
+            const wz = gz * CELL_SIZE;
+
+            if (cell === 1) {
+                dummy.position.set(wx, WALL_HEIGHT / 2, wz);
+                dummy.rotation.set(0, 0, 0);
+                dummy.scale.set(1, 1, 1);
+                dummy.updateMatrix();
+                stdWallMatrices.push(dummy.matrix.clone());
+            } else if (cell === 4) {
+                noclipMesh = new THREE.Mesh(wallGeo, materials.noclipWall);
+                noclipMesh.position.set(wx, WALL_HEIGHT / 2, wz);
+                chunkGroup.add(noclipMesh);
+            } else {
+                if (cell !== 5) {
+                    dummy.position.set(wx, 0, wz);
+                    dummy.rotation.set(-Math.PI / 2, 0, 0);
+                    dummy.scale.set(1, 1, 1);
+                    dummy.updateMatrix();
+                    if (cell === 6) deepCarpetMatrices.push(dummy.matrix.clone());
+                    else if (cell === 7) dryCarpetMatrices.push(dummy.matrix.clone());
+                    else if (cell === 8) redCarpetMatrices.push(dummy.matrix.clone());
+                    else floorTileMatrices.push(dummy.matrix.clone());
+
+                    dummy.position.set(wx, WALL_HEIGHT, wz);
+                    dummy.rotation.set(Math.PI / 2, 0, 0);
+                    dummy.updateMatrix();
+                    ceilTileMatrices.push(dummy.matrix.clone());
+
+                    if (cell === 3 || cell === 6 || cell === 8) {
+                        const innerMat = cell === 3 ? manilaWallMatrices : (cell === 8 ? redWallMatrices : archWallMatrices);
+                        const halfCell = CELL_SIZE * 0.5;
+                        const innerDirs = [
+                            { dx: 0, dz: -1, rotY: 0 },
+                            { dx: 0, dz: 1, rotY: Math.PI },
+                            { dx: 1, dz: 0, rotY: Math.PI / 2 },
+                            { dx: -1, dz: 0, rotY: -Math.PI / 2 }
+                        ];
+                        for (const d of innerDirs) {
+                            const nCell = grid[lz + d.dz] && grid[lz + d.dz][lx + d.dx];
+                            if (nCell === 1) {
+                                dummy.position.set(
+                                    wx + d.dx * (halfCell - 0.03),
+                                    WALL_HEIGHT * 0.5,
+                                    wz + d.dz * (halfCell - 0.03)
+                                );
+                                dummy.rotation.set(0, d.rotY, 0);
+                                dummy.scale.set(1, 1, 0.04);
+                                dummy.updateMatrix();
+                                innerMat.push(dummy.matrix.clone());
+                            }
+                        }
+                    }
+
+                    if (cell === 7 && pillarCells.has(`${lx},${lz}`)) {
+                        dummy.position.set(wx, WALL_HEIGHT * 0.5, wz);
+                        dummy.rotation.set(0, 0, 0);
+                        dummy.scale.set(1, 1, 1);
+                        dummy.updateMatrix();
+                        pillarColumnMatrices.push(dummy.matrix.clone());
+                    }
+
+                    if (cell === 6 && archLineCells.has(`${lx},${lz}`)) {
+                        const lowWallHeight = 1.15;
+                        dummy.position.set(wx, lowWallHeight * 0.5, wz);
+                        dummy.rotation.set(0, 0, 0);
+                        dummy.scale.set(1, 1, 1);
+                        dummy.updateMatrix();
+                        archLowWallMatrices.push(dummy.matrix.clone());
+
+                        const lintelHeight = 0.62;
+                        const lintelBottomY = WALL_HEIGHT - lintelHeight;
+                        dummy.position.set(wx, lintelBottomY + lintelHeight * 0.5, wz);
+                        dummy.rotation.set(0, 0, 0);
+                        dummy.scale.set(1, 1, 1);
+                        dummy.updateMatrix();
+                        archLintelMatrices.push(dummy.matrix.clone());
+
+                        const archCenterY = 2.58;
+                        const postBottomY = lowWallHeight;
+                        const postHeight = archCenterY - postBottomY + 0.04;
+                        const postCenterY = postBottomY + postHeight * 0.5 - 0.02;
+
+                        const archOffsets = [-1.5, -0.5, 0.5, 1.5];
+                        for (const off of archOffsets) {
+                            dummy.position.set(wx + off, postCenterY, wz);
+                            dummy.rotation.set(0, 0, 0);
+                            dummy.scale.set(1, postHeight / 1.38, 1);
+                            dummy.updateMatrix();
+                            archPostMatrices.push(dummy.matrix.clone());
+                        }
+
+                        const spanCenters = [-1.0, 0.0, 1.0];
+                        const archRadius = 0.50;
+                        const archSpringY = lintelBottomY - archRadius + 0.08;
+                        const curveSegments = 12;
+
+                        for (const cxSpan of spanCenters) {
+                            for (let s = 0; s < curveSegments; s++) {
+                                const t0 = s / curveSegments;
+                                const t1 = (s + 1) / curveSegments;
+                                const a0 = Math.PI * (1 - t0);
+                                const a1 = Math.PI * (1 - t1);
+
+                                const x0 = wx + cxSpan + Math.cos(a0) * archRadius;
+                                const y0 = archSpringY + Math.sin(a0) * archRadius;
+                                const x1 = wx + cxSpan + Math.cos(a1) * archRadius;
+                                const y1 = archSpringY + Math.sin(a1) * archRadius;
+
+                                const midX = (x0 + x1) * 0.5;
+                                const midY = (y0 + y1) * 0.5;
+                                const segLen = Math.hypot(x1 - x0, y1 - y0) + 0.045;
+                                const angle = Math.atan2(y1 - y0, x1 - x0);
+
+                                dummy.position.set(midX, midY, wz);
+                                dummy.rotation.set(0, 0, angle);
+                                dummy.scale.set(segLen / 0.22, 1.15, 1);
+                                dummy.updateMatrix();
+                                archCurveMatrices.push(dummy.matrix.clone());
+                            }
+                        }
+                    }
+                } else {
+                    const offsets = [-subCellSize * 0.5, subCellSize * 0.5];
+                    for (const ox of offsets) {
+                        for (const oz of offsets) {
+                            const pitX = wx + ox;
+                            const pitZ = wz + oz;
+                            chunkPits.push({ x: pitX, z: pitZ, halfSize: pitOpening * 0.5 });
+
+                            const halfOpen = pitOpening * 0.5;
+                            const lipCenterOffset = halfOpen + ridgeWidth * 0.5;
+                            const lipY = ridgeHeight * 0.5;
+
+                            dummy.rotation.set(0, 0, 0);
+                            dummy.scale.set(1, 1, 1);
+
+                            dummy.position.set(pitX, lipY, pitZ - lipCenterOffset);
+                            dummy.updateMatrix();
+                            pitLipNSMatrices.push(dummy.matrix.clone());
+
+                            dummy.position.set(pitX, lipY, pitZ + lipCenterOffset);
+                            dummy.updateMatrix();
+                            pitLipNSMatrices.push(dummy.matrix.clone());
+
+                            dummy.position.set(pitX - lipCenterOffset, lipY, pitZ);
+                            dummy.updateMatrix();
+                            pitLipEWMatrices.push(dummy.matrix.clone());
+
+                            dummy.position.set(pitX + lipCenterOffset, lipY, pitZ);
+                            dummy.updateMatrix();
+                            pitLipEWMatrices.push(dummy.matrix.clone());
+
+                            const wallY = -pitDepth * 0.5;
+                            dummy.position.set(pitX, wallY, pitZ - halfOpen);
+                            dummy.rotation.set(0, 0, 0);
+                            dummy.updateMatrix();
+                            pitWallMatrices.push(dummy.matrix.clone());
+
+                            dummy.position.set(pitX, wallY, pitZ + halfOpen);
+                            dummy.rotation.set(0, Math.PI, 0);
+                            dummy.updateMatrix();
+                            pitWallMatrices.push(dummy.matrix.clone());
+
+                            dummy.position.set(pitX - halfOpen, wallY, pitZ);
+                            dummy.rotation.set(0, Math.PI / 2, 0);
+                            dummy.updateMatrix();
+                            pitWallMatrices.push(dummy.matrix.clone());
+
+                            dummy.position.set(pitX + halfOpen, wallY, pitZ);
+                            dummy.rotation.set(0, -Math.PI / 2, 0);
+                            dummy.updateMatrix();
+                            pitWallMatrices.push(dummy.matrix.clone());
+
+                            dummy.position.set(pitX, -pitDepth, pitZ);
+                            dummy.rotation.set(-Math.PI / 2, 0, 0);
+                            dummy.updateMatrix();
+                            pitVoidMatrices.push(dummy.matrix.clone());
+                        }
+                    }
+
+                    dummy.position.set(wx, WALL_HEIGHT, wz);
+                    dummy.rotation.set(Math.PI / 2, 0, 0);
+                    dummy.scale.set(1, 1, 1);
+                    dummy.updateMatrix();
+                    ceilTileMatrices.push(dummy.matrix.clone());
+                }
+
+                const isLit = (cell === 0 || cell === 3 || cell === 5 || cell === 6 || cell === 7);
+                const hasFixture = (lx % 2 === 1 && lz % 2 === 1) || cell === 3 || cell === 5 || cell === 6 || cell === 7;
+                if (hasFixture) {
+                    dummy.position.set(wx, WALL_HEIGHT - 0.04, wz);
+                    dummy.rotation.set(0, 0, 0);
+                    dummy.scale.set(1, 1, 1);
+                    dummy.updateMatrix();
+                    if (isLit) {
+                        neonOnMatrices.push(dummy.matrix.clone());
+                        dummy.position.set(wx, WALL_HEIGHT - 0.085, wz);
+                        dummy.rotation.set(Math.PI / 2, 0, 0);
+                        dummy.updateMatrix();
+                        neonGlowMatrices.push(dummy.matrix.clone());
+
+                        dummy.position.set(wx, WALL_HEIGHT - 0.11, wz);
+                        dummy.rotation.set(Math.PI / 2, 0, 0);
+                        dummy.updateMatrix();
+                        neonOuterGlowMatrices.push(dummy.matrix.clone());
+                    } else {
+                        neonOffMatrices.push(dummy.matrix.clone());
+                    }
+                }
+
+                const halfCellBase = CELL_SIZE * 0.5;
+                const baseDirs = [
+                    { dx: 0, dz: -1, rotY: 0 },
+                    { dx: 0, dz: 1, rotY: Math.PI },
+                    { dx: 1, dz: 0, rotY: Math.PI / 2 },
+                    { dx: -1, dz: 0, rotY: -Math.PI / 2 }
+                ];
+                for (const bd of baseDirs) {
+                    if (grid[lz + bd.dz] && grid[lz + bd.dz][lx + bd.dx] === 1) {
+                        dummy.position.set(
+                            wx + bd.dx * (halfCellBase - 0.025),
+                            0.09,
+                            wz + bd.dz * (halfCellBase - 0.025)
+                        );
+                        dummy.rotation.set(0, bd.rotY, 0);
+                        dummy.scale.set(1, 1, 1);
+                        dummy.updateMatrix();
+                        baseboardMatrices.push(dummy.matrix.clone());
+                    }
+                }
+            }
+        }
+    }
+
+    const addInstanced = (geo, mat, matrices) => {
+        if (!matrices.length) return;
+        const inst = new THREE.InstancedMesh(geo, mat, matrices.length);
+        matrices.forEach((m, i) => inst.setMatrixAt(i, m));
+        inst.instanceMatrix.needsUpdate = true;
+        chunkGroup.add(inst);
+    };
+
+    addInstanced(floorTileGeo, materials.floor, floorTileMatrices);
+    addInstanced(floorTileGeo, materials.deepCarpet, deepCarpetMatrices);
+    addInstanced(floorTileGeo, materials.dryCarpet, dryCarpetMatrices);
+    addInstanced(floorTileGeo, materials.redCarpet, redCarpetMatrices);
+    addInstanced(ceilTileGeo, materials.ceil, ceilTileMatrices);
+    addInstanced(wallGeo, materials.wall, stdWallMatrices);
+    addInstanced(wallGeo, materials.manilaWall, manilaWallMatrices);
+    addInstanced(wallGeo, materials.archWall, archWallMatrices);
+    addInstanced(wallGeo, materials.redWall, redWallMatrices);
+    addInstanced(baseboardGeo, baseboardMat, baseboardMatrices);
+    addInstanced(archLowWallGeo, materials.archWall, archLowWallMatrices);
+    addInstanced(archLintelGeo, materials.archWall, archLintelMatrices);
+    addInstanced(archPostGeo, materials.archWall, archPostMatrices);
+    addInstanced(archCurveGeo, materials.archWall, archCurveMatrices);
+    addInstanced(pillarColumnGeo, materials.wall, pillarColumnMatrices);
+    addInstanced(pitLipNSGeo, pitLipMat, pitLipNSMatrices);
+    addInstanced(pitLipEWGeo, pitLipMat, pitLipEWMatrices);
+    addInstanced(pitInnerWallGeo, materials.shaftWall, pitWallMatrices);
+    addInstanced(pitVoidGeo, pitVoidMat, pitVoidMatrices);
+    addInstanced(neonFrameGeo, neonMatOn, neonOnMatrices);
+    addInstanced(neonFrameGeo, neonMatOff, neonOffMatrices);
+    addInstanced(neonGlowGeo, neonGlowMat, neonGlowMatrices);
+    addInstanced(neonOuterGlowGeo, neonOuterGlowMat, neonOuterGlowMatrices);
+
+    levelGroup.add(chunkGroup);
+
+    const chunkObj = {
+        cx,
+        cz,
+        grid,
+        archLineCells,
+        pillarCells,
+        group: chunkGroup,
+        lights: chunkLights,
+        interactables: chunkInteractables,
+        pits: chunkPits
+    };
+    loadedChunks.set(key, chunkObj);
+    return chunkObj;
+}
+
+function createInteractableMesh(type, wx, wz, parentGroup, docIndex = 0) {
+    if (!sharedInteractableAssets) {
+        sharedInteractableAssets = {
+            almondGeo: new THREE.CylinderGeometry(0.11, 0.12, 0.36, 8),
+            almondMat: new THREE.MeshStandardMaterial({ color: 0x4da6ff, emissive: 0x113355, roughness: 0.25 }),
+            batteryGeo: new THREE.CylinderGeometry(0.08, 0.08, 0.24, 8),
+            batteryMat: new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.6, roughness: 0.3 }),
+            crateGeo: new THREE.BoxGeometry(0.85, 0.65, 0.85),
+            crateMat: new THREE.MeshStandardMaterial({ color: 0x5c4728, roughness: 0.85 }),
+            docGeo: new THREE.BoxGeometry(0.42, 0.02, 0.54),
+            docMat: new THREE.MeshStandardMaterial({ color: 0xf6eed6, emissive: 0x332c18 })
+        };
+    }
+
+    const group = new THREE.Group();
+    let mesh = null;
+    if (type === 'almond') {
+        mesh = new THREE.Mesh(sharedInteractableAssets.almondGeo, sharedInteractableAssets.almondMat);
+        mesh.position.y = 0.18;
+    } else if (type === 'battery') {
+        mesh = new THREE.Mesh(sharedInteractableAssets.batteryGeo, sharedInteractableAssets.batteryMat);
+        mesh.position.y = 0.12;
+    } else if (type === 'crate') {
+        mesh = new THREE.Mesh(sharedInteractableAssets.crateGeo, sharedInteractableAssets.crateMat);
+        mesh.position.y = 0.325;
+    } else if (type === 'doc') {
+        mesh = new THREE.Mesh(sharedInteractableAssets.docGeo, sharedInteractableAssets.docMat);
+        mesh.position.y = 0.02;
+    }
+    if (mesh) group.add(mesh);
+    group.position.set(wx, 0, wz);
+    parentGroup.add(group);
+
+    return {
+        type,
+        docIndex,
+        mesh: group,
+        x: wx,
+        z: wz,
+        collected: false
+    };
+}
+
+let lastChunkCenter = { cx: null, cz: null };
+
+function enqueueNeededChunks(centerCx, centerCz) {
+    for (let dz = -LOAD_RADIUS; dz <= LOAD_RADIUS; dz++) {
+        for (let dx = -LOAD_RADIUS; dx <= LOAD_RADIUS; dx++) {
+            const cx = centerCx + dx;
+            const cz = centerCz + dz;
+            const key = `${cx},${cz}`;
+            if (!loadedChunks.has(key) && !pendingChunkKeys.has(key)) {
+                pendingChunkKeys.add(key);
+                pendingChunkQueue.push({ cx, cz, key });
+            }
+        }
+    }
+}
+
+function processPendingChunks(maxPerFrame = 1) {
+    let created = 0;
+    while (created < maxPerFrame && pendingChunkQueue.length > 0) {
+        const next = pendingChunkQueue.shift();
+        pendingChunkKeys.delete(next.key);
+        if (!loadedChunks.has(next.key)) {
+            createChunk(next.cx, next.cz, sharedGeosAndMats);
+            created++;
+        }
+    }
+    if (created > 0) {
+        rebuildPitHazardsList();
+        rebuildInteractablesList();
+    }
+}
+
+function updateInfiniteChunks(force = false) {
+    if (level1DemoMode) return;
+
+    if (!sharedGeosAndMats) {
+        sharedGeosAndMats = {
+            floorTileGeo: new THREE.PlaneGeometry(CELL_SIZE, CELL_SIZE),
+            ceilTileGeo: new THREE.PlaneGeometry(CELL_SIZE, CELL_SIZE),
+            wallGeo: new THREE.BoxGeometry(CELL_SIZE, WALL_HEIGHT, CELL_SIZE),
+            neonFrameGeo: new THREE.BoxGeometry(1.5, 0.08, 0.75),
+            neonMatOn: new THREE.MeshBasicMaterial({ color: 0xfffbe0 }),
+            neonMatOff: new THREE.MeshBasicMaterial({ color: 0x2b2922 }),
+            neonGlowGeo: new THREE.PlaneGeometry(1.9, 1.15),
+            neonGlowMat: new THREE.MeshBasicMaterial({
+                color: 0xfff3be,
+                transparent: true,
+                opacity: 0.22,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            }),
+            neonOuterGlowGeo: new THREE.PlaneGeometry(2.7, 1.85),
+            neonOuterGlowMat: new THREE.MeshBasicMaterial({
+                color: 0xffe58f,
+                transparent: true,
+                opacity: 0.11,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            }),
+            baseboardGeo: new THREE.BoxGeometry(CELL_SIZE, 0.18, 0.05),
+            baseboardMat: new THREE.MeshStandardMaterial({
+                color: 0x3b2d12,
+                roughness: 0.65,
+                metalness: 0.08
+            }),
+            pitLipMat: new THREE.MeshStandardMaterial({ map: materials.floor.map, color: 0x937e3a, roughness: 0.94 }),
+            pitVoidMat: new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide }),
+            pitLipNSGeo: new THREE.BoxGeometry(CELL_SIZE / 2, 0.06, 0.24),
+            pitLipEWGeo: new THREE.BoxGeometry(0.24, 0.06, (CELL_SIZE / 2) - 0.24),
+            pitInnerWallGeo: new THREE.PlaneGeometry((CELL_SIZE / 2) - 0.24, 9.0),
+            pitVoidGeo: new THREE.PlaneGeometry(((CELL_SIZE / 2) - 0.24) * 1.06, ((CELL_SIZE / 2) - 0.24) * 1.06),
+            archLowWallGeo: new THREE.BoxGeometry(CELL_SIZE, 1.15, 0.14),
+            archLintelGeo: new THREE.BoxGeometry(CELL_SIZE, 0.62, 0.16),
+            archPostGeo: new THREE.BoxGeometry(0.22, 1.38, 0.16),
+            archCurveGeo: new THREE.BoxGeometry(0.22, 0.16, 0.16),
+            archSpandrelGeo: new THREE.BoxGeometry(0.24, 0.24, 0.16),
+            pillarColumnGeo: new THREE.BoxGeometry(0.92, WALL_HEIGHT, 0.92)
+        };
+    }
+
+    const playerGx = Math.round(player.x / CELL_SIZE);
+    const playerGz = Math.round(player.z / CELL_SIZE);
+    const centerCx = Math.floor(playerGx / CHUNK_SIZE);
+    const centerCz = Math.floor(playerGz / CHUNK_SIZE);
+
+    if (force || centerCx !== lastChunkCenter.cx || centerCz !== lastChunkCenter.cz) {
+        lastChunkCenter = { cx: centerCx, cz: centerCz };
+        enqueueNeededChunks(centerCx, centerCz);
+
+        let unloadedAny = false;
+        for (const [key, chunk] of loadedChunks.entries()) {
+            const dist = Math.max(Math.abs(chunk.cx - centerCx), Math.abs(chunk.cz - centerCz));
+            if (dist > UNLOAD_RADIUS) {
+                levelGroup.remove(chunk.group);
+                loadedChunks.delete(key);
+                unloadedAny = true;
+            }
+        }
+
+        if (unloadedAny) {
+            rebuildPitHazardsList();
+            rebuildInteractablesList();
+        }
+    }
+
+    if (force) {
+        processPendingChunks(pendingChunkQueue.length);
+    } else {
+        processPendingChunks(1);
+    }
+}
+
+const ARCHIVE_DOCS = [
+    {
+        id: 0,
+        title: "NOTE M.E.G. #01 — L'ÉTENDUE MONO-JAUNE",
+        body: "Enregistrement retrouvé sur une cassette magnétique :\n\n« Si vous lisez ceci, vous venez de faire un no-clip hors de la réalité. Le Niveau 0 est un labyrinthe non-euclidien en perpétuelle reconfiguration.\n\nUtilisez vos bâtons lumineux chimiques [Touche G] aux intersections pour marquer les couloirs déjà explorés. »"
+    },
+    {
+        id: 1,
+        title: "NOTE M.E.G. #02 — VARIATION D'ARCHE",
+        body: "Rapport d'exploration — Salles d'Arcade :\n\n« Des murs pâles ornés d'arcades apparaissent dans certaines salles de transition. Le tapis y est profond et gorgé de liquide : courir y fatigue davantage, mais l'architecture reste un repère stable. »"
+    },
+    {
+        id: 2,
+        title: "NOTE M.E.G. #03 — VARIATION DES PILIERS",
+        body: "Rapport d'exploration — Treillis de Piliers :\n\n« De vastes espaces en grille alignent des piliers plus fins que les murs standards. La moquette y est plus sèche et l'endurance s'y ménage mieux, mais l'alignement arrière peut dériver lorsque vous progressez. »"
+    },
+    {
+        id: 3,
+        title: "NOTE M.E.G. #04 — LA SALLE DE MANILLE",
+        body: "Archive Officielle du Groupe d'Exploration Majeur :\n\n« Les salles tapissées de papier manille doré abritent des caisses de ravitaillement M.E.G. contenant de l'Eau d'Amande, des piles et des bâtons lumineux. »"
+    },
+    {
+        id: 4,
+        title: "NOTE M.E.G. #05 — JOURNAL DU DERNIER SURVIVANT",
+        body: "Note griffonnée à la hâte :\n\n« Le bourdonnement des néons me rend fou... L'Eau d'Amande [Touche 1] est la seule chose qui calme les visions. »"
+    }
+];
+
+// ==========================================
+// 4. INITIALISATION SCÈNE 3D & RENDU
+// ==========================================
+const container = document.getElementById('canvas-container');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b0a06);
+scene.fog = new THREE.FogExp2(0x16140b, 0.056);
+
+const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 46);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+let renderScale = 0.8;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5) * renderScale);
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+container.appendChild(renderer.domElement);
+
+const materials = createLevel0Materials();
+const levelGroup = new THREE.Group();
+const dynamicPropsGroup = new THREE.Group();
+scene.add(levelGroup);
+scene.add(dynamicPropsGroup);
+
+const neonLights = [];
+const flickeringNeons = [];
+const glowsticks = [];
+let noclipMesh = null;
+let pitWarningShown = false;
+let archWarningShown = false;
+let pillarWarningShown = false;
+let redRoomWarningShown = false;
+let dustPoints = null;
+let dustPositions = null;
+let sporePoints = null;
+let sporePositions = null;
+let sporePhases = null;
+const DUST_COUNT = 240;
+const SPORE_COUNT = 160;
+
+const hemiLight = new THREE.HemisphereLight(0xfff4cc, 0x2b2512, 0.34);
+scene.add(hemiLight);
+
+const playerAmbientLight = new THREE.PointLight(0xfff2c2, 0.75, 14, 1.45);
+scene.add(playerAmbientLight);
+
+const DELUXE_NEON_POOL_SIZE = 6;
+const deluxeNeonPool = [];
+for (let i = 0; i < DELUXE_NEON_POOL_SIZE; i++) {
+    const nl = new THREE.PointLight(0xfff6d6, 0.85, 11.5, 1.6);
+    nl.position.set(0, WALL_HEIGHT - 0.25, 0);
+    scene.add(nl);
+    deluxeNeonPool.push({
+        light: nl,
+        flickerPhase: i * 1.7,
+        isFaulty: i % 3 === 0,
+        isDying: i % 4 === 1
+    });
+}
+
+const flashlight = new THREE.SpotLight(0xfff8e7, 2.3, 28, Math.PI / 5.0, 0.45, 1.25);
+flashlight.castShadow = false;
+flashlight.position.set(0.18, -0.15, 0);
+const flashlightTarget = new THREE.Object3D();
+flashlightTarget.position.set(0, -0.1, -10);
+camera.add(flashlight);
+camera.add(flashlightTarget);
+flashlight.target = flashlightTarget;
+scene.add(camera);
+
+let level1DemoMode = false;
+let level1Group = null;
+let level1Colliders = [];
+let level1Goal = { x: 18, z: -18 };
+
+function clearLevel1DemoGroup() {
+    if (level1Group) {
+        scene.remove(level1Group);
+        level1Group = null;
+    }
+    level1Colliders = [];
+}
+
+function buildLevel1DemoGeometry() {
+    while (levelGroup.children.length > 0) levelGroup.remove(levelGroup.children[0]);
+    while (dynamicPropsGroup.children.length > 0) dynamicPropsGroup.remove(dynamicPropsGroup.children[0]);
+    clearLevel1DemoGroup();
+
+    loadedChunks.clear();
+    pillarRoomsRegistry.length = 0;
+    pendingChunkQueue.length = 0;
+    pendingChunkKeys.clear();
+    lastChunkCenter = { cx: null, cz: null };
+    interactables.length = 0;
+    glowsticks.length = 0;
+    pitHazards.length = 0;
+    noclipMesh = null;
+
+    currentSeed = 1001;
+    spawnCell = { x: 0, z: 2 };
+    exitCell = { x: 5, z: -5 };
+
+    level1Group = new THREE.Group();
+    scene.add(level1Group);
+
+    const concreteFloorMat = new THREE.MeshStandardMaterial({ color: 0x3b3d38, roughness: 0.92, metalness: 0.08 });
+    const concreteWallMat = new THREE.MeshStandardMaterial({ color: 0x4b4e47, roughness: 0.88, metalness: 0.06 });
+    const ceilingDarkMat = new THREE.MeshStandardMaterial({ color: 0x1e201d, roughness: 0.95, metalness: 0.12 });
+    const pipeMat = new THREE.MeshStandardMaterial({ color: 0x6b7068, roughness: 0.45, metalness: 0.72 });
+    const beaconMat = new THREE.MeshStandardMaterial({ color: 0x58ff8a, emissive: 0x229944, emissiveIntensity: 0.85, roughness: 0.3 });
+
+    const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), concreteFloorMat);
+    floorMesh.rotation.x = -Math.PI / 2;
+    level1Group.add(floorMesh);
+
+    const ceilMesh = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), ceilingDarkMat);
+    ceilMesh.rotation.x = Math.PI / 2;
+    ceilMesh.position.y = WALL_HEIGHT;
+    level1Group.add(ceilMesh);
+
+    const addBoxCollider = (x, z, w, d, h = WALL_HEIGHT, mat = concreteWallMat) => {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        mesh.position.set(x, h / 2, z);
+        level1Group.add(mesh);
+        level1Colliders.push({ x, z, halfW: w / 2, halfD: d / 2 });
+    };
+
+    addBoxCollider(0, -24, 48, 1.2);
+    addBoxCollider(0, 24, 48, 1.2);
+    addBoxCollider(-24, 0, 1.2, 48);
+    addBoxCollider(24, 0, 1.2, 48);
+
+    const pillarCoords = [
+        [-8, -8], [0, -8], [8, -8],
+        [-8, 0], [8, 0],
+        [-8, 8], [0, 8], [8, 8],
+        [-14, -14], [14, -14], [-14, 14], [14, 14]
+    ];
+    for (const [px, pz] of pillarCoords) {
+        addBoxCollider(px, pz, 1.4, 1.4);
+    }
+    addBoxCollider(-4, -3, 7, 1.0);
+    addBoxCollider(5, 4, 8, 1.0);
+
+    for (let z = -18; z <= 18; z += 6) {
+        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 46, 8), pipeMat);
+        pipe.rotation.z = Math.PI / 2;
+        pipe.position.set(0, WALL_HEIGHT - 0.35, z);
+        level1Group.add(pipe);
+    }
+
+    level1Goal = { x: 18, z: -18 };
+    const exitBeacon = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.2, 1.1), beaconMat);
+    exitBeacon.position.set(level1Goal.x, 1.1, level1Goal.z);
+    level1Group.add(exitBeacon);
+
+    interactables.push(createInteractableMesh('crate', 4, -2, level1Group));
+    if (!noAlmondMode) {
+        interactables.push(createInteractableMesh('almond', -6, 6, level1Group));
+    }
+    interactables.push(createInteractableMesh('battery', 10, 8, level1Group));
+
+    scene.background = new THREE.Color(0x090b0c);
+    scene.fog = new THREE.FogExp2(0x111518, 0.058);
+    hemiLight.color.setHex(0xb8c8d8);
+    hemiLight.groundColor.setHex(0x1b1d1a);
+    hemiLight.intensity = 0.42;
+}
+
+function buildLevel0Geometry() {
+    while (levelGroup.children.length > 0) levelGroup.remove(levelGroup.children[0]);
+    while (dynamicPropsGroup.children.length > 0) dynamicPropsGroup.remove(dynamicPropsGroup.children[0]);
+    clearLevel1DemoGroup();
+
+    loadedChunks.clear();
+    pillarRoomsRegistry.length = 0;
+    pendingChunkQueue.length = 0;
+    pendingChunkKeys.clear();
+    lastChunkCenter = { cx: null, cz: null };
+    neonLights.length = 0;
+    flickeringNeons.length = 0;
+    interactables.length = 0;
+    glowsticks.length = 0;
+    pitHazards.length = 0;
+    pitWarningShown = false;
+    archWarningShown = false;
+    pillarWarningShown = false;
+    redRoomWarningShown = false;
+
+    currentSeed = Math.floor(1000 + Math.random() * 9000);
+    spawnCell = { x: 1, z: 1 };
+    exitCell = { x: 40, z: 40 };
+    manilaCenter = { x: 21, z: 21 };
+
+    if (typeof hellMode !== 'undefined' && hellMode) {
+        const minCells = Math.ceil(300 / CELL_SIZE);
+        const angle = hash2D(17, 31, currentSeed + 888) * Math.PI * 2;
+        const distCells = minCells + 8 + Math.floor(hash2D(43, 59, currentSeed + 991) * 18);
+        const targetGx = spawnCell.x + Math.round(Math.cos(angle) * distCells);
+        const targetGz = spawnCell.z + Math.round(Math.sin(angle) * distCells);
+        exitChunkCoord = {
+            cx: Math.floor(targetGx / CHUNK_SIZE),
+            cz: Math.floor(targetGz / CHUNK_SIZE)
+        };
+        exitLocalCoord = {
+            lx: Math.max(2, Math.min(CHUNK_SIZE - 3, ((targetGx % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE)),
+            lz: Math.max(2, Math.min(CHUNK_SIZE - 3, ((targetGz % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE))
+        };
+        exitCell = {
+            x: exitChunkCoord.cx * CHUNK_SIZE + exitLocalCoord.lx,
+            z: exitChunkCoord.cz * CHUNK_SIZE + exitLocalCoord.lz
+        };
+    } else if (typeof snailMode !== 'undefined' && snailMode) {
+        const maxCells = Math.floor(100 / CELL_SIZE);
+        const angle = hash2D(29, 47, currentSeed + 777) * Math.PI * 2;
+        const distCells = Math.max(6, Math.min(maxCells, 10 + Math.floor(hash2D(61, 73, currentSeed + 853) * (maxCells - 10))));
+        const targetGx = spawnCell.x + Math.round(Math.cos(angle) * distCells);
+        const targetGz = spawnCell.z + Math.round(Math.sin(angle) * distCells);
+        exitChunkCoord = {
+            cx: Math.floor(targetGx / CHUNK_SIZE),
+            cz: Math.floor(targetGz / CHUNK_SIZE)
+        };
+        exitLocalCoord = {
+            lx: Math.max(2, Math.min(CHUNK_SIZE - 3, ((targetGx % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE)),
+            lz: Math.max(2, Math.min(CHUNK_SIZE - 3, ((targetGz % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE))
+        };
+        exitCell = {
+            x: exitChunkCoord.cx * CHUNK_SIZE + exitLocalCoord.lx,
+            z: exitChunkCoord.cz * CHUNK_SIZE + exitLocalCoord.lz
+        };
+    }
+
+    materials.floor.map.repeat.set(2, 2);
+    materials.deepCarpet.map.repeat.set(2, 2);
+    materials.dryCarpet.map.repeat.set(2, 2);
+    materials.redCarpet.map.repeat.set(2, 2);
+    materials.ceil.map.repeat.set(2, 2);
+
+    const initialDocGroup = new THREE.Group();
+    const page = new THREE.Mesh(
+        new THREE.BoxGeometry(0.42, 0.02, 0.54),
+        new THREE.MeshStandardMaterial({ color: 0xf6eed6, emissive: 0x332c18 })
+    );
+    page.position.y = 0.02;
+    initialDocGroup.add(page);
+    initialDocGroup.position.set(2 * CELL_SIZE, 0, 1 * CELL_SIZE);
+    levelGroup.add(initialDocGroup);
+    interactables.push({
+        type: 'doc',
+        docIndex: 0,
+        mesh: initialDocGroup,
+        x: 2 * CELL_SIZE,
+        z: 1 * CELL_SIZE,
+        collected: false
+    });
+
+    updateInfiniteChunks(true);
+
+    const pGeo = new THREE.BufferGeometry();
+    dustPositions = new Float32Array(DUST_COUNT * 3);
+    for (let i = 0; i < DUST_COUNT; i++) {
+        dustPositions[i * 3] = (Math.random() - 0.5) * 34;
+        dustPositions[i * 3 + 1] = 0.25 + Math.random() * (WALL_HEIGHT - 0.5);
+        dustPositions[i * 3 + 2] = (Math.random() - 0.5) * 34;
+    }
+    pGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
+    const pMat = new THREE.PointsMaterial({
+        color: 0xfff3c4,
+        size: 0.055,
+        transparent: true,
+        opacity: 0.45,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+    });
+    dustPoints = new THREE.Points(pGeo, pMat);
+    dynamicPropsGroup.add(dustPoints);
+
+    const sGeo = new THREE.BufferGeometry();
+    sporePositions = new Float32Array(SPORE_COUNT * 3);
+    sporePhases = new Float32Array(SPORE_COUNT);
+    for (let i = 0; i < SPORE_COUNT; i++) {
+        sporePositions[i * 3] = (Math.random() - 0.5) * 28;
+        sporePositions[i * 3 + 1] = 0.2 + Math.random() * (WALL_HEIGHT - 0.35);
+        sporePositions[i * 3 + 2] = (Math.random() - 0.5) * 28;
+        sporePhases[i] = Math.random() * Math.PI * 2;
+    }
+    sGeo.setAttribute('position', new THREE.BufferAttribute(sporePositions, 3));
+    const sMat = new THREE.PointsMaterial({
+        color: 0xffdf85,
+        size: 0.032,
+        transparent: true,
+        opacity: 0.32,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+    });
+    sporePoints = new THREE.Points(sGeo, sMat);
+    dynamicPropsGroup.add(sporePoints);
+}
+
+function dropGlowstick() {
+    if (player.glowstickCount <= 0) {
+        showToast("Vous n'avez plus de bâtons lumineux.");
+        return;
+    }
+    if (glowsticks.length >= 12) {
+        showToast("Limite de 12 bâtons lumineux actifs atteinte pour préserver les performances.");
+        return;
+    }
+    player.glowstickCount--;
+    player.glowsticksPlaced++;
+    sound.playClick(780);
+
+    const stickGroup = new THREE.Group();
+    const mesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.025, 0.025, 0.34, 6),
+        new THREE.MeshBasicMaterial({ color: 0x4dff88 })
+    );
+    mesh.rotation.z = Math.PI / 2;
+    mesh.rotation.y = Math.random() * Math.PI;
+    mesh.position.y = 0.03;
+
+    stickGroup.add(mesh);
+    if (glowsticks.length < 4) {
+        const pLight = new THREE.PointLight(0x4dff88, 0.9, 7.5);
+        pLight.position.y = 0.25;
+        stickGroup.add(pLight);
+    }
+
+    stickGroup.position.set(player.x, 0, player.z);
+    dynamicPropsGroup.add(stickGroup);
+    glowsticks.push(stickGroup);
+
+    showToast(`Bâton lumineux déposé au sol (${player.glowstickCount} restant(s)).`);
+}
+
+// ==========================================
+// 5. CAMÉRA FPS HYBRIDE & CONTRÔLEUR JOUEUR
+// ==========================================
+const settings = {
+    sensitivity: 1.1,
+    fov: 72,
+    headBob: 1.0,
+    vhs: true
+};
+
+const player = {
+    x: 1 * CELL_SIZE,
+    z: 1 * CELL_SIZE,
+    y: 1.72,
+    yaw: -Math.PI / 2,
+    pitch: 0,
+    vx: 0,
+    vz: 0,
+    sanity: 100,
+    stamina: 100,
+    battery: 100,
+    flashlightOn: true,
+    emfOn: true,
+    almondCount: 1,
+    batteryCount: 1,
+    glowstickCount: 4,
+    glowsticksPlaced: 0,
+    distanceWalked: 0,
+    docsRead: new Set(),
+    bobPhase: 0,
+    startTime: performance.now(),
+    elapsed: 0
+};
+
+let appState = 'MENU';
+let activeInteractable = null;
+let nearNoclipWall = false;
+let ambientEventTimer = 14;
+let emfBeepTimer = 0;
+let keys = {};
+let isMouseDragging = false;
+let lastMouseX = 0;
+let lastMouseY = 0;
+let stepSoundTimer = 0;
+let lastPointerUnlockTime = 0;
+let pointerLockJustChanged = false;
+let touchLookId = null;
+let lastTouchX = 0;
+let lastTouchY = 0;
+let easterEggBuffer = "";
+let speedrunMode = false;
+let hellMode = false;
+let snailMode = false;
+let fogBlackoutMode = false;
+let noAlmondMode = false;
+let redRoomRushMode = false;
+let modThickFog = false;
+let modFastDrain = false;
+let modHighMadness = false;
+let speedrunElapsed = 0;
+let exitChunkCoord = { cx: 2, cz: 2 };
+let exitLocalCoord = { lx: 8, lz: 8 };
+let torchSwayYaw = 0;
+let torchSwayPitch = 0;
+let torchBobPhase = 0;
+
+const PILLAR_TP_CODE = '456789123';
+const MANILA_TP_CODE = '48615312345678975942614';
+const ARCH_TP_CODE = '753428619';
+const DARK_TP_CODE = '159264837';
+const RED_ROOM_TP_CODE = '126459786453';
+const MAX_FRAME_DELTA_DEG = 18;
+
+function ensureChunkOpen(cx, cz) {
+    const key = `${cx},${cz}`;
+    let chunk = loadedChunks.get(key);
+    if (!chunk) {
+        chunk = createChunk(cx, cz, sharedGeosAndMats);
+        rebuildPitHazardsList();
+        rebuildInteractablesList();
+    }
+    return chunk;
+}
+
+function clearSurroundingObstacles(gx, gz) {
+    for (let dz = -1; dz <= 1; dz++) {
+        for (let dx = -1; dx <= 1; dx++) {
+            const tx = gx + dx;
+            const tz = gz + dz;
+            const cx = Math.floor(tx / CHUNK_SIZE);
+            const cz = Math.floor(tz / CHUNK_SIZE);
+            const chunk = loadedChunks.get(`${cx},${cz}`);
+            if (chunk) {
+                const lx = ((tx % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
+                const lz = ((tz % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
+                if (chunk.grid[lz][lx] === 1 || chunk.grid[lz][lx] === 5) {
+                    chunk.grid[lz][lx] = 0;
+                }
+                chunk.pillarCells.delete(`${lx},${lz}`);
+                chunk.archLineCells.delete(`${lx},${lz}`);
+            }
+        }
+    }
+}
+
+function teleportToNearestPillarRoom() {
+    const centerCx = Math.floor(Math.round(player.x / CELL_SIZE) / CHUNK_SIZE);
+    const centerCz = Math.floor(Math.round(player.z / CELL_SIZE) / CHUNK_SIZE);
+    let bestTarget = null;
+    let bestDist = Infinity;
+
+    for (let dz = -4; dz <= 4; dz++) {
+        for (let dx = -4; dx <= 4; dx++) {
+            const cx = centerCx + dx;
+            const cz = centerCz + dz;
+            if (cx === 0 && cz === 0) continue;
+            const isPillarChunk = hash2D(cx, cz, currentSeed + 707) > (1 - (1 - 0.52) / 1.5);
+            if (isPillarChunk) {
+                const tx = (cx * CHUNK_SIZE + 4) * CELL_SIZE;
+                const tz = (cz * CHUNK_SIZE + 3) * CELL_SIZE;
+                const d = Math.hypot(tx - player.x, tz - player.z);
+                if (d < bestDist) {
+                    bestDist = d;
+                    bestTarget = { cx, cz, x: tx, z: tz, gx: cx * CHUNK_SIZE + 4, gz: cz * CHUNK_SIZE + 3 };
+                }
+            }
+        }
+    }
+
+    if (!bestTarget) {
+        const cx = centerCx + 1;
+        const cz = centerCz;
+        bestTarget = {
+            cx,
+            cz,
+            x: (cx * CHUNK_SIZE + 4) * CELL_SIZE,
+            z: (cz * CHUNK_SIZE + 3) * CELL_SIZE,
+            gx: cx * CHUNK_SIZE + 4,
+            gz: cz * CHUNK_SIZE + 3
+        };
+    }
+
+    player.x = bestTarget.x;
+    player.z = bestTarget.z;
+    player.vx = 0;
+    player.vz = 0;
+    camera.position.set(player.x, player.y, player.z);
+    updateInfiniteChunks(true);
+    clearSurroundingObstacles(bestTarget.gx, bestTarget.gz);
+    sound.playClick(860);
+    showToast("✦ Téléportation effectuée vers la Salle des Piliers la plus proche.", 3800);
+}
+
+function teleportToNearestManilaRoom() {
+    const centerCx = Math.floor(Math.round(player.x / CELL_SIZE) / CHUNK_SIZE);
+    const centerCz = Math.floor(Math.round(player.z / CELL_SIZE) / CHUNK_SIZE);
+    let bestTarget = null;
+    let bestDist = Infinity;
+
+    for (let dz = -5; dz <= 5; dz++) {
+        for (let dx = -5; dx <= 5; dx++) {
+            const cx = centerCx + dx;
+            const cz = centerCz + dz;
+            if (cx === 0 && cz === 0) continue;
+            const isPillarChunk = hash2D(cx, cz, currentSeed + 707) > (1 - (1 - 0.52) / 1.5);
+            const isManilaChunk = !isPillarChunk && hash2D(cx, cz, currentSeed + 202) > (1 - (1 - 0.45) / 1.5);
+            if (isManilaChunk) {
+                const gx = cx * CHUNK_SIZE + 7;
+                const gz = cz * CHUNK_SIZE + 7;
+                const tx = gx * CELL_SIZE;
+                const tz = gz * CELL_SIZE;
+                const d = Math.hypot(tx - player.x, tz - player.z);
+                if (d < bestDist) {
+                    bestDist = d;
+                    bestTarget = { cx, cz, x: tx, z: tz, gx, gz };
+                }
+            }
+        }
+    }
+
+    if (!bestTarget) {
+        const cx = centerCx + 1;
+        const cz = centerCz + 1;
+        const gx = cx * CHUNK_SIZE + 7;
+        const gz = cz * CHUNK_SIZE + 7;
+        bestTarget = { cx, cz, x: gx * CELL_SIZE, z: gz * CELL_SIZE, gx, gz };
+    }
+
+    player.x = bestTarget.x;
+    player.z = bestTarget.z;
+    player.vx = 0;
+    player.vz = 0;
+    camera.position.set(player.x, player.y, player.z);
+    updateInfiniteChunks(true);
+
+    const baseGx = bestTarget.cx * CHUNK_SIZE;
+    const baseGz = bestTarget.cz * CHUNK_SIZE;
+    const mx = 6;
+    const mz = 6;
+    const manilaChunk = ensureChunkOpen(bestTarget.cx, bestTarget.cz);
+    for (let z = mz - 1; z <= mz + 3; z++) {
+        for (let x = mx - 1; x <= mx + 3; x++) {
+            const isBorder = (z === mz - 1 || z === mz + 3 || x === mx - 1 || x === mx + 3);
+            manilaChunk.grid[z][x] = isBorder ? 1 : 3;
+            manilaChunk.pillarCells.delete(`${x},${z}`);
+            manilaChunk.archLineCells.delete(`${x},${z}`);
+        }
+    }
+    manilaChunk.grid[mz][mx - 1] = 0;
+    manilaChunk.grid[mz][mx - 2] = 0;
+    manilaChunk.grid[mz + 1][mx - 1] = 0;
+    manilaChunk.grid[mz + 1][mx - 2] = 0;
+    manilaChunk.grid[mz + 2][mx + 3] = 0;
+    manilaChunk.grid[mz + 2][mx + 4] = 0;
+    manilaChunk.grid[mz + 1][mx + 3] = 0;
+    manilaChunk.grid[mz + 1][mx + 4] = 0;
+
+    clearSurroundingObstacles(baseGx + mx - 2, baseGz + mz);
+    clearSurroundingObstacles(baseGx + mx + 4, baseGz + mz + 2);
+    rebuildPitHazardsList();
+
+    sound.playClick(920);
+    showToast("✦ Téléportation effectuée vers la Salle de Manille la plus proche (issues ouvertes).", 4000);
+}
+
+function teleportToNearestArchRoom() {
+    const centerCx = Math.floor(Math.round(player.x / CELL_SIZE) / CHUNK_SIZE);
+    const centerCz = Math.floor(Math.round(player.z / CELL_SIZE) / CHUNK_SIZE);
+    let bestTarget = null;
+    let bestDist = Infinity;
+
+    for (let dz = -5; dz <= 5; dz++) {
+        for (let dx = -5; dx <= 5; dx++) {
+            const cx = centerCx + dx;
+            const cz = centerCz + dz;
+            if (cx === 0 && cz === 0) continue;
+            const isPillarChunk = hash2D(cx, cz, currentSeed + 707) > (1 - (1 - 0.52) / 1.5);
+            const isManilaChunk = !isPillarChunk && hash2D(cx, cz, currentSeed + 202) > (1 - (1 - 0.45) / 1.5);
+            const isArchChunk = !isPillarChunk && !isManilaChunk && hash2D(cx, cz, currentSeed + 505) > (1 - (1 - 0.42) / 1.5);
+            if (isArchChunk) {
+                const gx = cx * CHUNK_SIZE + 5;
+                const gz = cz * CHUNK_SIZE + 5;
+                const tx = gx * CELL_SIZE;
+                const tz = gz * CELL_SIZE;
+                const d = Math.hypot(tx - player.x, tz - player.z);
+                if (d < bestDist) {
+                    bestDist = d;
+                    bestTarget = { cx, cz, x: tx, z: tz, gx, gz };
+                }
+            }
+        }
+    }
+
+    if (!bestTarget) {
+        const cx = centerCx;
+        const cz = centerCz + 1;
+        const gx = cx * CHUNK_SIZE + 5;
+        const gz = cz * CHUNK_SIZE + 5;
+        bestTarget = { cx, cz, x: gx * CELL_SIZE, z: gz * CELL_SIZE, gx, gz };
+    }
+
+    player.x = bestTarget.x;
+    player.z = bestTarget.z;
+    player.vx = 0;
+    player.vz = 0;
+    camera.position.set(player.x, player.y, player.z);
+    updateInfiniteChunks(true);
+    clearSurroundingObstacles(bestTarget.gx, bestTarget.gz);
+    sound.playClick(840);
+    showToast("✦ Téléportation effectuée vers la Variation d'Arche la plus proche.", 3800);
+}
+
+function teleportToNearestDarkZone() {
+    const startGx = Math.round(player.x / CELL_SIZE);
+    const startGz = Math.round(player.z / CELL_SIZE);
+    const centerCx = Math.floor(startGx / CHUNK_SIZE);
+    const centerCz = Math.floor(startGz / CHUNK_SIZE);
+
+    let bestTarget = null;
+    let bestDist = Infinity;
+
+    for (let dz = -4; dz <= 4; dz++) {
+        for (let dx = -4; dx <= 4; dx++) {
+            const cx = centerCx + dx;
+            const cz = centerCz + dz;
+            if (cx === 0 && cz === 0) continue;
+            const chunk = ensureChunkOpen(cx, cz);
+            const baseGx = cx * CHUNK_SIZE;
+            const baseGz = cz * CHUNK_SIZE;
+
+            for (let lz = 1; lz < CHUNK_SIZE - 1; lz++) {
+                for (let lx = 1; lx < CHUNK_SIZE - 1; lx++) {
+                    if (chunk.grid[lz][lx] === 2) {
+                        const gx = baseGx + lx;
+                        const gz = baseGz + lz;
+                        const d = Math.hypot(gx - startGx, gz - startGz);
+                        if (d < bestDist) {
+                            bestDist = d;
+                            bestTarget = {
+                                cx,
+                                cz,
+                                lx,
+                                lz,
+                                gx,
+                                gz,
+                                x: gx * CELL_SIZE,
+                                z: gz * CELL_SIZE
+                            };
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (!bestTarget) {
+        const cx = centerCx + 1;
+        const cz = centerCz;
+        const chunk = ensureChunkOpen(cx, cz);
+        const lx = 8;
+        const lz = 8;
+        chunk.grid[lz][lx] = 2;
+        const gx = cx * CHUNK_SIZE + lx;
+        const gz = cz * CHUNK_SIZE + lz;
+        bestTarget = {
+            cx,
+            cz,
+            lx,
+            lz,
+            gx,
+            gz,
+            x: gx * CELL_SIZE,
+            z: gz * CELL_SIZE
+        };
+    } else {
+        const targetChunk = ensureChunkOpen(bestTarget.cx, bestTarget.cz);
+        targetChunk.grid[bestTarget.lz][bestTarget.lx] = 2;
+    }
+
+    player.x = bestTarget.x;
+    player.z = bestTarget.z;
+    player.vx = 0;
+    player.vz = 0;
+    camera.position.set(player.x, player.y, player.z);
+    updateInfiniteChunks(true);
+    clearSurroundingObstacles(bestTarget.gx, bestTarget.gz);
+    const finalChunk = ensureChunkOpen(bestTarget.cx, bestTarget.cz);
+    finalChunk.grid[bestTarget.lz][bestTarget.lx] = 2;
+    rebuildPitHazardsList();
+
+    sound.playClick(760);
+    showToast("✦ Téléportation effectuée vers la Zone Sombre la plus proche.", 3800);
+}
+
+function teleportToNearestRedRoom() {
+    const startGx = Math.round(player.x / CELL_SIZE);
+    const startGz = Math.round(player.z / CELL_SIZE);
+    const centerCx = Math.floor(startGx / CHUNK_SIZE);
+    const centerCz = Math.floor(startGz / CHUNK_SIZE);
+
+    let bestTarget = null;
+    let bestDist = Infinity;
+
+    for (let dz = -5; dz <= 5; dz++) {
+        for (let dx = -5; dx <= 5; dx++) {
+            const cx = centerCx + dx;
+            const cz = centerCz + dz;
+            if (cx === 0 && cz === 0) continue;
+            const isRedChunk = hash2D(cx, cz, currentSeed + 909) > 0.88;
+            if (isRedChunk) {
+                const gx = cx * CHUNK_SIZE + 8;
+                const gz = cz * CHUNK_SIZE + 8;
+                const tx = gx * CELL_SIZE;
+                const tz = gz * CELL_SIZE;
+                const d = Math.hypot(tx - player.x, tz - player.z);
+                if (d < bestDist) {
+                    bestDist = d;
+                    bestTarget = {
+                        cx,
+                        cz,
+                        lx: 8,
+                        lz: 8,
+                        gx,
+                        gz,
+                        x: tx,
+                        z: tz
+                    };
+                }
+            }
+        }
+    }
+
+    if (!bestTarget) {
+        const cx = centerCx + 1;
+        const cz = centerCz + 1;
+        const gx = cx * CHUNK_SIZE + 8;
+        const gz = cz * CHUNK_SIZE + 8;
+        bestTarget = {
+            cx,
+            cz,
+            lx: 8,
+            lz: 8,
+            gx,
+            gz,
+            x: gx * CELL_SIZE,
+            z: gz * CELL_SIZE
+        };
+    }
+
+    const targetChunk = ensureChunkOpen(bestTarget.cx, bestTarget.cz);
+    const rx0 = 3;
+    const rz0 = 3;
+    const rw = 10;
+    const rh = 10;
+    for (let z = rz0; z <= rz0 + rh; z++) {
+        for (let x = rx0; x <= rx0 + rw; x++) {
+            targetChunk.grid[z][x] = 8;
+            targetChunk.pillarCells.delete(`${x},${z}`);
+            targetChunk.archLineCells.delete(`${x},${z}`);
+        }
+    }
+
+    player.x = bestTarget.x;
+    player.z = bestTarget.z;
+    player.vx = 0;
+    player.vz = 0;
+    camera.position.set(player.x, player.y, player.z);
+    updateInfiniteChunks(true);
+    clearSurroundingObstacles(bestTarget.gx, bestTarget.gz);
+    targetChunk.grid[bestTarget.lz][bestTarget.lx] = 8;
+    rebuildPitHazardsList();
+
+    sound.playClick(640);
+    showToast("♦ Téléportation effectuée vers la Red Room la plus proche.", 3800);
+}
+
+function clearAllInputs() {
+    keys = {};
+    isMouseDragging = false;
+    touchLookId = null;
+}
+
+window.addEventListener('blur', clearAllInputs);
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearAllInputs();
+});
+
+function safeRequestPointerLock() {
+    if (!renderer || !renderer.domElement || !renderer.domElement.requestPointerLock) return;
+    if (document.pointerLockElement === renderer.domElement) return;
+    if (performance.now() - lastPointerUnlockTime < 1300) return;
+
+    try {
+        const lockResult = renderer.domElement.requestPointerLock();
+        if (lockResult && typeof lockResult.catch === 'function') {
+            lockResult.catch(() => {});
+        }
+    } catch (_) {}
+}
+
+window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+
+    if (e.key && e.key.length === 1 && /^[0-9]$/.test(e.key)) {
+        const maxLen = Math.max(PILLAR_TP_CODE.length, MANILA_TP_CODE.length, ARCH_TP_CODE.length, DARK_TP_CODE.length, RED_ROOM_TP_CODE.length);
+        easterEggBuffer = (easterEggBuffer + e.key).slice(-maxLen);
+        if (appState === 'PLAYING' && !speedrunMode && !level1DemoMode) {
+            if (easterEggBuffer.endsWith(MANILA_TP_CODE)) {
+                easterEggBuffer = "";
+                teleportToNearestManilaRoom();
+                return;
+            }
+            if (easterEggBuffer.endsWith(RED_ROOM_TP_CODE)) {
+                easterEggBuffer = "";
+                teleportToNearestRedRoom();
+                return;
+            }
+            if (easterEggBuffer.endsWith(ARCH_TP_CODE)) {
+                easterEggBuffer = "";
+                teleportToNearestArchRoom();
+                return;
+            }
+            if (easterEggBuffer.endsWith(DARK_TP_CODE)) {
+                easterEggBuffer = "";
+                teleportToNearestDarkZone();
+                return;
+            }
+            if (easterEggBuffer.endsWith(PILLAR_TP_CODE)) {
+                easterEggBuffer = "";
+                teleportToNearestPillarRoom();
+                return;
+            }
+        }
+    }
+
+    if (e.code === 'Escape' && appState === 'DOC') {
+        closeDocModal();
+        return;
+    }
+
+    if (e.code === 'KeyP' || e.code === 'Escape') {
+        if (appState === 'PLAYING') {
+            pauseGame();
+            return;
+        }
+        if (appState === 'PAUSED') {
+            resumeGame();
+            return;
+        }
+    }
+
+    if (appState !== 'PLAYING') return;
+
+    if (e.code === 'KeyE') handleInteraction();
+    else if (e.code === 'KeyF') toggleFlashlight();
+    else if (e.code === 'KeyG') dropGlowstick();
+    else if (e.code === 'KeyR') toggleEmfRadar();
+    else if (e.code === 'KeyC') pingExitCompass();
+    else if (e.code === 'Digit1' || e.code === 'Numpad1') drinkAlmondWater();
+    else if (e.code === 'Digit2' || e.code === 'Numpad2') useSpareBattery();
+});
+
+window.addEventListener('keyup', (e) => {
+    keys[e.code] = false;
+});
+
+renderer.domElement.addEventListener('mousedown', (e) => {
+    if (appState !== 'PLAYING') return;
+    isMouseDragging = true;
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+    pointerLockJustChanged = true;
+
+    safeRequestPointerLock();
+});
+
+window.addEventListener('mouseup', () => {
+    isMouseDragging = false;
+});
+
+window.addEventListener('mousemove', (e) => {
+    if (appState !== 'PLAYING') return;
+
+    if (pointerLockJustChanged) {
+        pointerLockJustChanged = false;
+        lastMouseX = e.clientX;
+        lastMouseY = e.clientY;
+        return;
+    }
+
+    const sensFactor = 0.0019 * settings.sensitivity;
+    const maxStepRad = THREE.MathUtils.degToRad(MAX_FRAME_DELTA_DEG);
+
+    let deltaYaw = 0;
+    let deltaPitch = 0;
+
+    if (document.pointerLockElement === renderer.domElement) {
+        const mx = Number.isFinite(e.movementX) ? e.movementX : 0;
+        const my = Number.isFinite(e.movementY) ? e.movementY : 0;
+        if (Math.abs(mx) > 260 || Math.abs(my) > 260) return;
+        deltaYaw = -mx * sensFactor;
+        deltaPitch = -my * sensFactor;
+    } else if (isMouseDragging) {
+        const dx = e.clientX - lastMouseX;
+        const dy = e.clientY - lastMouseY;
+        lastMouseX = e.clientX;
+        lastMouseY = e.clientY;
+        if (Math.abs(dx) > 240 || Math.abs(dy) > 240) return;
+        deltaYaw = -dx * sensFactor * 1.35;
+        deltaPitch = -dy * sensFactor * 1.35;
+    }
+
+    deltaYaw = Math.max(-maxStepRad, Math.min(maxStepRad, deltaYaw));
+    deltaPitch = Math.max(-maxStepRad, Math.min(maxStepRad, deltaPitch));
+
+    player.yaw += deltaYaw;
+    player.pitch += deltaPitch;
+    torchSwayYaw += deltaYaw * 0.65;
+    torchSwayPitch += deltaPitch * 0.65;
+
+    const maxPitch = Math.PI * 0.42;
+    player.pitch = Math.max(-maxPitch, Math.min(maxPitch, player.pitch));
+});
+
+document.addEventListener('pointerlockchange', () => {
+    pointerLockJustChanged = true;
+    isMouseDragging = false;
+});
+
+renderer.domElement.addEventListener('touchstart', (e) => {
+    if (appState !== 'PLAYING') return;
+    const t = e.changedTouches[0];
+    touchLookId = t.identifier;
+    lastTouchX = t.clientX;
+    lastTouchY = t.clientY;
+}, { passive: true });
+
+renderer.domElement.addEventListener('touchmove', (e) => {
+    if (appState !== 'PLAYING' || touchLookId === null) return;
+    const maxStepRad = THREE.MathUtils.degToRad(MAX_FRAME_DELTA_DEG);
+    for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === touchLookId) {
+            const dx = t.clientX - lastTouchX;
+            const dy = t.clientY - lastTouchY;
+            lastTouchX = t.clientX;
+            lastTouchY = t.clientY;
+            const sensFactor = 0.0034 * settings.sensitivity;
+            const dYaw = Math.max(-maxStepRad, Math.min(maxStepRad, -dx * sensFactor));
+            const dPitch = Math.max(-maxStepRad, Math.min(maxStepRad, -dy * sensFactor));
+            player.yaw += dYaw;
+            player.pitch += dPitch;
+            torchSwayYaw += dYaw * 0.65;
+            torchSwayPitch += dPitch * 0.65;
+            const maxPitch = Math.PI * 0.42;
+            player.pitch = Math.max(-maxPitch, Math.min(maxPitch, player.pitch));
+        }
+    }
+}, { passive: true });
+
+renderer.domElement.addEventListener('touchend', () => {
+    touchLookId = null;
+});
+
+function isBlocked(nx, nz, radius = 0.46) {
+    if (level1DemoMode) {
+        for (const c of level1Colliders) {
+            if (Math.abs(nx - c.x) < c.halfW + radius && Math.abs(nz - c.z) < c.halfD + radius) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    const offsets = [
+        [-radius, -radius],
+        [radius, -radius],
+        [-radius, radius],
+        [radius, radius],
+        [0, -radius],
+        [0, radius],
+        [-radius, 0],
+        [radius, 0]
+    ];
+    for (const [ox, oz] of offsets) {
+        const px = nx + ox;
+        const pz = nz + oz;
+        const gx = Math.round(px / CELL_SIZE);
+        const gz = Math.round(pz / CELL_SIZE);
+        const cell = getCellAt(gx, gz);
+        if (cell === 1 || cell === 4) {
+            return true;
+        }
+
+        const cx = Math.floor(gx / CHUNK_SIZE);
+        const cz = Math.floor(gz / CHUNK_SIZE);
+        const chunk = loadedChunks.get(`${cx},${cz}`);
+        if (chunk && chunk.archLineCells) {
+            const lx = ((gx % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
+            const lz = ((gz % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
+            if (chunk.archLineCells.has(`${lx},${lz}`)) {
+                const cellCenterX = gx * CELL_SIZE;
+                const cellCenterZ = gz * CELL_SIZE;
+                const onArchWallZ = Math.abs(pz - cellCenterZ) < 0.34 && Math.abs(px - cellCenterX) <= CELL_SIZE * 0.52;
+                if (onArchWallZ) {
+                    return true;
+                }
+            }
+        }
+
+        if (chunk && chunk.pillarCells) {
+            const lx = ((gx % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
+            const lz = ((gz % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
+            if (chunk.pillarCells.has(`${lx},${lz}`)) {
+                const cellCenterX = gx * CELL_SIZE;
+                const cellCenterZ = gz * CELL_SIZE;
+                const halfPillar = 0.46;
+                if (Math.abs(px - cellCenterX) < halfPillar && Math.abs(pz - cellCenterZ) < halfPillar) {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+function updateFlashlightRealism(dt, speedMag, isSprinting, fatigueRatio) {
+    torchSwayYaw *= Math.pow(0.03, dt);
+    torchSwayPitch *= Math.pow(0.03, dt);
+    torchSwayYaw = Math.max(-0.14, Math.min(0.14, torchSwayYaw));
+    torchSwayPitch = Math.max(-0.11, Math.min(0.11, torchSwayPitch));
+
+    const bobSpeed = speedMag > 0.4 ? (isSprinting ? 13.5 : 8.8) : 1.6;
+    torchBobPhase += dt * bobSpeed;
+    const amp = speedMag > 0.4 ? (isSprinting ? 0.038 : 0.022) : (0.005 + fatigueRatio * 0.01);
+    const swayX = Math.cos(torchBobPhase * 0.5) * amp + torchSwayYaw * 0.45;
+    const swayY = Math.sin(torchBobPhase) * amp * 0.85 + torchSwayPitch * 0.35;
+
+    flashlight.position.set(0.18 + swayX, -0.15 + swayY, 0);
+    flashlightTarget.position.set(
+        torchSwayYaw * 4.2 + Math.cos(torchBobPhase * 0.5) * amp * 2.5,
+        -0.1 + torchSwayPitch * 3.6 + Math.sin(torchBobPhase) * amp * 2.0,
+        -10
+    );
+    flashlightTarget.updateMatrixWorld();
+}
+
+function updatePlayerAndCamera(dt) {
+    player.elapsed = (performance.now() - player.startTime) / 1000;
+    if (speedrunMode) {
+        speedrunElapsed += dt;
+    }
+
+    if (level1DemoMode) {
+        const keyTurnSpeed = 2.1 * settings.sensitivity;
+        if (keys['ArrowLeft']) {
+            player.yaw += keyTurnSpeed * dt;
+            torchSwayYaw += keyTurnSpeed * dt * 0.45;
+        }
+        if (keys['ArrowRight']) {
+            player.yaw -= keyTurnSpeed * dt;
+            torchSwayYaw -= keyTurnSpeed * dt * 0.45;
+        }
+        if (keys['ArrowUp']) {
+            player.pitch = Math.min(Math.PI * 0.42, player.pitch + keyTurnSpeed * 0.65 * dt);
+            torchSwayPitch += keyTurnSpeed * 0.3 * dt;
+        }
+        if (keys['ArrowDown']) {
+            player.pitch = Math.max(-Math.PI * 0.42, player.pitch - keyTurnSpeed * 0.65 * dt);
+            torchSwayPitch -= keyTurnSpeed * 0.3 * dt;
+        }
+
+        let forwardInput = 0;
+        let strafeInput = 0;
+        if (keys['KeyW']) forwardInput += 1;
+        if (keys['KeyS']) forwardInput -= 1;
+        if (keys['KeyD']) strafeInput += 1;
+        if (keys['KeyA']) strafeInput -= 1;
+
+        const isSprinting = (keys['ShiftLeft'] || keys['ShiftRight']) && forwardInput > 0 && player.stamina > 4;
+        const moveSpeed = isSprinting ? 5.6 : 3.45;
+        const forwardX = -Math.sin(player.yaw);
+        const forwardZ = -Math.cos(player.yaw);
+        const rightX = Math.cos(player.yaw);
+        const rightZ = -Math.sin(player.yaw);
+        let dirX = forwardX * forwardInput + rightX * strafeInput;
+        let dirZ = forwardZ * forwardInput + rightZ * strafeInput;
+        const len = Math.hypot(dirX, dirZ);
+        if (len > 0.001) {
+            dirX /= len;
+            dirZ /= len;
+        }
+
+        player.vx += (dirX * moveSpeed - player.vx) * Math.min(1, 14 * dt);
+        player.vz += (dirZ * moveSpeed - player.vz) * Math.min(1, 14 * dt);
+
+        const nextX = player.x + player.vx * dt;
+        if (!isBlocked(nextX, player.z)) player.x = nextX;
+        else player.vx = 0;
+
+        const nextZ = player.z + player.vz * dt;
+        if (!isBlocked(player.x, nextZ)) player.z = nextZ;
+        else player.vz = 0;
+
+        const speedMag = Math.hypot(player.vx, player.vz);
+        player.distanceWalked += speedMag * dt;
+        if (isSprinting && speedMag > 1.2) {
+            player.stamina = Math.max(0, player.stamina - 20 * dt);
+        } else {
+            player.stamina = Math.min(100, player.stamina + 15 * dt);
+        }
+
+        const fatigueRatio = Math.max(0, (100 - player.stamina) / 100);
+        if (speedMag > 0.6) {
+            player.bobPhase += dt * (isSprinting ? 13.5 : 8.8);
+            stepSoundTimer -= dt * (isSprinting ? 1.5 : 1.0);
+            if (stepSoundTimer <= 0) {
+                sound.playSurfaceStep('pillar', isSprinting, fatigueRatio);
+                stepSoundTimer = 0.5;
+            }
+        } else {
+            player.bobPhase += dt * 1.5;
+        }
+
+        const bobOffsetY = speedMag > 0.5
+            ? Math.sin(player.bobPhase) * 0.045 * settings.headBob
+            : Math.sin(player.bobPhase) * 0.008 * settings.headBob;
+        camera.rotation.order = 'YXZ';
+        camera.position.set(player.x, player.y + bobOffsetY, player.z);
+        camera.rotation.y = player.yaw;
+        camera.rotation.x = player.pitch;
+        camera.rotation.z = 0;
+
+        updateFlashlightRealism(dt, speedMag, isSprinting, fatigueRatio);
+        playerAmbientLight.position.set(player.x, 2.7, player.z);
+
+        const drainMult = modFastDrain ? 1.5 : 1.0;
+        if (player.flashlightOn && player.battery > 0) {
+            player.battery = Math.max(0, player.battery - 0.5 * drainMult * dt);
+            flashlight.intensity = 2.3;
+        } else {
+            flashlight.intensity = 0;
+        }
+
+        activeInteractable = null;
+        for (const item of interactables) {
+            if (item.collected) continue;
+            if (Math.hypot(item.x - player.x, item.z - player.z) < 2.6) {
+                activeInteractable = item;
+                break;
+            }
+        }
+
+        const dxExit = level1Goal.x - player.x;
+        const dzExit = level1Goal.z - player.z;
+        const exitDistance = Math.hypot(dxExit, dzExit);
+        nearNoclipWall = exitDistance < 3.0;
+        let relAngle = Math.atan2(-dxExit, -dzExit) - player.yaw;
+        while (relAngle > Math.PI) relAngle -= Math.PI * 2;
+        while (relAngle < -Math.PI) relAngle += Math.PI * 2;
+        let dirLabel = "DEVANT ↑";
+        if (relAngle >= 0.35 && relAngle < 1.2) dirLabel = "GAUCHE ↖";
+        else if (relAngle >= 1.2 && relAngle < 2.2) dirLabel = "GAUCHE ←";
+        else if (relAngle <= -0.35 && relAngle > -1.2) dirLabel = "DROITE ↗";
+        else if (relAngle <= -1.2 && relAngle > -2.2) dirLabel = "DROITE →";
+        else if (Math.abs(relAngle) >= 2.2) dirLabel = "DERRIÈRE ↓";
+
+        document.getElementById('hud-sector').textContent = "NIVEAU 1 — L'ENTREPÔT (DÉMO)";
+        document.getElementById('hud-exit-dist').textContent = `${Math.max(0, Math.round(exitDistance))}m`;
+        document.getElementById('hud-exit-dir').textContent = dirLabel;
+        updateEmfIndicator(dt, exitDistance);
+        updateHUD();
+        return;
+    }
+
+    const keyTurnSpeed = 2.1 * settings.sensitivity;
+    if (keys['ArrowLeft']) {
+        player.yaw += keyTurnSpeed * dt;
+        torchSwayYaw += keyTurnSpeed * dt * 0.45;
+    }
+    if (keys['ArrowRight']) {
+        player.yaw -= keyTurnSpeed * dt;
+        torchSwayYaw -= keyTurnSpeed * dt * 0.45;
+    }
+    if (keys['ArrowUp']) {
+        player.pitch = Math.min(Math.PI * 0.42, player.pitch + keyTurnSpeed * 0.65 * dt);
+        torchSwayPitch += keyTurnSpeed * 0.3 * dt;
+    }
+    if (keys['ArrowDown']) {
+        player.pitch = Math.max(-Math.PI * 0.42, player.pitch - keyTurnSpeed * 0.65 * dt);
+        torchSwayPitch -= keyTurnSpeed * 0.3 * dt;
+    }
+
+    const gx = Math.round(player.x / CELL_SIZE);
+    const gz = Math.round(player.z / CELL_SIZE);
+    const currentCell = getCellAt(gx, gz);
+    const inArchZone = currentCell === 6;
+    const inPillarZone = currentCell === 7;
+    const inRedRoom = currentCell === 8;
+
+    let forwardInput = 0;
+    let strafeInput = 0;
+    if (keys['KeyW']) forwardInput += 1;
+    if (keys['KeyS']) forwardInput -= 1;
+    if (keys['KeyD']) strafeInput += 1;
+    if (keys['KeyA']) strafeInput -= 1;
+
+    const wantsSprint = !snailMode && (keys['ShiftLeft'] || keys['ShiftRight']) && forwardInput > 0;
+    const isSprinting = !snailMode && wantsSprint && player.stamina > 4;
+    const speedMultiplier = speedrunMode ? 2.15 : (snailMode ? 0.75 : 1.0);
+    const baseSpeed = (isSprinting ? 5.6 : 3.35) * speedMultiplier;
+    const moveSpeed = inArchZone
+        ? baseSpeed * (isSprinting ? 0.78 : 0.88)
+        : (inRedRoom ? baseSpeed * (isSprinting ? 0.84 : 0.92) : (inPillarZone ? baseSpeed * (isSprinting ? 1.06 : 1.03) : baseSpeed));
+
+    const forwardX = -Math.sin(player.yaw);
+    const forwardZ = -Math.cos(player.yaw);
+    const rightX = Math.cos(player.yaw);
+    const rightZ = -Math.sin(player.yaw);
+
+    let dirX = forwardX * forwardInput + rightX * strafeInput;
+    let dirZ = forwardZ * forwardInput + rightZ * strafeInput;
+    const len = Math.hypot(dirX, dirZ);
+    if (len > 0.001) {
+        dirX /= len;
+        dirZ /= len;
+    }
+
+    const accel = inArchZone ? 10.5 : (inPillarZone ? 15.0 : 14.0);
+    player.vx += (dirX * moveSpeed - player.vx) * Math.min(1, accel * dt);
+    player.vz += (dirZ * moveSpeed - player.vz) * Math.min(1, accel * dt);
+
+    const nextX = player.x + player.vx * dt;
+    if (!isBlocked(nextX, player.z)) {
+        player.x = nextX;
+    } else {
+        player.vx = 0;
+    }
+
+    const nextZ = player.z + player.vz * dt;
+    if (!isBlocked(player.x, nextZ)) {
+        player.z = nextZ;
+    } else {
+        player.vz = 0;
+    }
+
+    const speedMag = Math.hypot(player.vx, player.vz);
+    player.distanceWalked += speedMag * dt;
+    if (snailMode) {
+        player.stamina = 0;
+    } else if (isSprinting && speedMag > 1.2) {
+        const sprintDrain = inArchZone ? 31 : (inPillarZone ? 15 : 22);
+        const staminaDrainMult = speedrunMode ? 0.35 : 1.0;
+        player.stamina = Math.max(0, player.stamina - sprintDrain * staminaDrainMult * dt);
+    } else {
+        player.stamina = Math.min(100, player.stamina + (inPillarZone ? 18 : 14) * (speedrunMode ? 1.8 : 1.0) * dt);
+    }
+
+    const fatigueRatio = snailMode ? 0.45 : Math.max(0, (100 - player.stamina) / 100);
+    const surfaceType = inRedRoom ? 'red' : (inArchZone ? 'arch' : (inPillarZone ? 'pillar' : 'standard'));
+
+    if (speedMag > 0.6) {
+        player.bobPhase += dt * (isSprinting ? 13.5 : 8.8);
+        stepSoundTimer -= dt * (isSprinting ? 1.55 : 1.0);
+        if (stepSoundTimer <= 0) {
+            sound.playSurfaceStep(surfaceType, isSprinting, fatigueRatio);
+            stepSoundTimer = inArchZone ? 0.62 : (inPillarZone ? 0.46 : 0.52);
+        }
+    } else {
+        player.bobPhase += dt * 1.5;
+    }
+
+    const fatigueBobBoost = 1 + fatigueRatio * 0.35;
+    const bobOffsetY = speedMag > 0.5
+        ? Math.sin(player.bobPhase) * 0.048 * settings.headBob * fatigueBobBoost
+        : Math.sin(player.bobPhase) * 0.008 * settings.headBob * fatigueBobBoost;
+    const bobRoll = speedMag > 0.5
+        ? Math.cos(player.bobPhase * 0.5) * 0.012 * settings.headBob * fatigueBobBoost
+        : 0;
+
+    camera.rotation.order = 'YXZ';
+    camera.position.set(player.x, player.y + bobOffsetY, player.z);
+    camera.rotation.y = player.yaw;
+    camera.rotation.x = player.pitch;
+    camera.rotation.z = bobRoll;
+
+    updateFlashlightRealism(dt, speedMag, isSprinting, fatigueRatio);
+    playerAmbientLight.position.set(player.x, 2.7, player.z);
+
+    const drainMult = modFastDrain ? 1.5 : 1.0;
+    if (player.flashlightOn && player.battery > 0) {
+        player.battery = Math.max(0, player.battery - 0.55 * drainMult * dt);
+        flashlight.intensity = player.battery < 15
+            ? (1.1 + Math.random() * 0.9)
+            : 2.3;
+        if (player.battery === 0) {
+            player.flashlightOn = false;
+            showToast("Batterie de la lampe torche épuisée !");
+        }
+    } else {
+        flashlight.intensity = 0;
+    }
+
+    updateInfiniteChunks(false);
+
+    const inDarkZone = currentCell === 2;
+    const inPitZone = currentCell === 5;
+
+    if (inPitZone && !pitWarningShown) {
+        pitWarningShown = true;
+        showToast("⚠ VARIATION DU TROU : Fosses profondes en grille. Contournez-les prudemment !", 4200);
+    }
+    if (inArchZone && !archWarningShown) {
+        archWarningShown = true;
+        showToast("🏛 VARIATION D'ARCHE : Tapis épais et humide — la course fatigue davantage, mais la zone est stable.", 4500);
+    }
+    if (inPillarZone && !pillarWarningShown) {
+        pillarWarningShown = true;
+        showToast("🏛 VARIATION DES PILIERS : Grille de piliers fins sur tapis plus sec. Choisissez un cap et tenez-le.", 4600);
+    }
+    if (inRedRoom && !redRoomWarningShown) {
+        redRoomWarningShown = true;
+        showToast("♦ RED ROOM : Moquette épaisse et teinte cramoisie — la santé mentale chute très vite ! Faites demi-tour !", 5000);
+    }
+
+    const sectorLabel = currentCell === 3
+        ? "SALLE DE MANILLE"
+        : (inRedRoom ? "NIVEAU 0 — RED ROOM (DANGER)" : (inPillarZone ? "NIVEAU 0 — VARIATION DES PILIERS" : (inArchZone ? "NIVEAU 0 — VARIATION D'ARCHE" : (inPitZone ? "NIVEAU 0 — VARIATION DU TROU" : (inDarkZone ? "NIVEAU 0 — SECTEUR OBSCUR" : "NIVEAU 0 — LE HALL")))));
+    document.getElementById('hud-sector').textContent = sectorLabel;
+
+    const fallMargin = (player.sanity < 45 || player.stamina < 20) ? 0.09 : 0.0;
+    for (const pit of pitHazards) {
+        const hitDistX = Math.abs(player.x - pit.x);
+        const hitDistZ = Math.abs(player.z - pit.z);
+        if (hitDistX < pit.halfSize - fallMargin && hitDistZ < pit.halfSize - fallMargin) {
+            sound.playEntityScreech(1.15);
+            triggerGameOver("Vous avez glissé dans l'une des fosses profondes de la Variation du Trou.");
+            return;
+        }
+    }
+
+    const drain = inRedRoom
+        ? 14.5
+        : (inDarkZone && !player.flashlightOn ? 6.3 : ((currentCell === 3 || inArchZone || inPillarZone) ? 0.05 : 0.28));
+    const madnessMultiplier = (hellMode ? 2.0 : 1.0) * (modHighMadness ? 1.5 : 1.0);
+    player.sanity = Math.max(0, player.sanity - drain * madnessMultiplier * dt);
+
+    sound.update(inDarkZone, player.sanity);
+    updateEmfIndicator(dt, 999);
+
+    const dangerFactor = Math.max(
+        player.sanity < 40 ? (40 - player.sanity) / 40 : 0,
+        inRedRoom ? 0.78 : 0,
+        fatigueRatio * 0.28
+    );
+    document.getElementById('sanity-vignette').style.boxShadow =
+        `inset 0 0 130px rgba(${inRedRoom ? '220, 20, 20' : '175, 15, 15'}, ${(Math.min(0.88, dangerFactor * 0.76)).toFixed(2)})`;
+
+    if (player.sanity <= 0) {
+        triggerGameOver(inRedRoom
+            ? "L'isolement et la teinte cramoisie de la Red Room ont brisé votre santé mentale."
+            : "Votre esprit a succombé à la folie du mono-jaune et aux hallucinations du Niveau 0.");
+        return;
+    }
+
+    ambientEventTimer -= dt;
+    if (ambientEventTimer <= 0) {
+        sound.playDistantSound();
+        ambientEventTimer = 22 + Math.random() * 24;
+    }
+
+    activeInteractable = null;
+    let bestDist = 2.6;
+    for (const item of interactables) {
+        if (item.collected) continue;
+        const d = Math.hypot(item.x - player.x, item.z - player.z);
+        if (d < bestDist) {
+            bestDist = d;
+            activeInteractable = item;
+        }
+    }
+
+    const exitWorldX = exitCell.x * CELL_SIZE;
+    const exitWorldZ = exitCell.z * CELL_SIZE;
+    const dxExit = exitWorldX - player.x;
+    const dzExit = exitWorldZ - player.z;
+    const exitDistance = Math.hypot(dxExit, dzExit);
+    const distMeters = Math.max(0, Math.round(exitDistance));
+    const worldAngleToExit = Math.atan2(-dxExit, -dzExit);
+    nearNoclipWall = exitDistance < 3.4;
+    let relAngle = worldAngleToExit - player.yaw;
+    while (relAngle > Math.PI) relAngle -= Math.PI * 2;
+    while (relAngle < -Math.PI) relAngle += Math.PI * 2;
+
+    let dirLabel = "AVANT";
+    if (Math.abs(relAngle) < 0.35) dirLabel = "DEVANT ↑";
+    else if (relAngle >= 0.35 && relAngle < 1.2) dirLabel = "GAUCHE ↖";
+    else if (relAngle >= 1.2 && relAngle < 2.2) dirLabel = "GAUCHE ←";
+    else if (relAngle <= -0.35 && relAngle > -1.2) dirLabel = "DROITE ↗";
+    else if (relAngle <= -1.2 && relAngle > -2.2) dirLabel = "DROITE →";
+    else dirLabel = "DERRIÈRE ↓";
+
+    document.getElementById('hud-exit-dist').textContent = `${distMeters}m`;
+    document.getElementById('hud-exit-dir').textContent = dirLabel;
+
+    const snapX = Math.floor(gx / 2) * 2 + 1;
+    const snapZ = Math.floor(gz / 2) * 2 + 1;
+    let targetFogColor = 0x16140b;
+    if (inRedRoom) targetFogColor = 0x260808;
+    else if (inDarkZone) targetFogColor = 0x070709;
+    else if (currentCell === 3) targetFogColor = 0x211909;
+    else if (inArchZone) targetFogColor = 0x1a1812;
+
+    let targetFogDensity = 0.056;
+    if (inRedRoom) targetFogDensity = 0.068;
+    else if (inDarkZone) targetFogDensity = 0.074;
+    else if (inArchZone) targetFogDensity = 0.052;
+
+    if (fogBlackoutMode) targetFogDensity = Math.max(targetFogDensity, 0.092);
+    if (modThickFog) targetFogDensity *= 1.32;
+
+    let hemiHex = 0xfff4cc;
+    if (inRedRoom) hemiHex = 0xff7a7a;
+    else if (currentCell === 3) hemiHex = 0xffe49e;
+    else if (inArchZone) hemiHex = 0xfff8e6;
+
+    scene.fog.color.lerp(new THREE.Color(targetFogColor), Math.min(1, dt * 3.5));
+    scene.fog.density += (targetFogDensity - scene.fog.density) * Math.min(1, dt * 2.5);
+    hemiLight.color.lerp(new THREE.Color(hemiHex), Math.min(1, dt * 3.5));
+
+    const neonScale = fogBlackoutMode ? 0.35 : 1.0;
+    if (sharedGeosAndMats && sharedGeosAndMats.neonGlowMat && sharedGeosAndMats.neonOuterGlowMat) {
+        const glowPulse = (0.85 + Math.sin(player.elapsed * 5.5) * 0.15) * neonScale;
+        sharedGeosAndMats.neonGlowMat.color.setHex(inRedRoom ? 0xff4d4d : 0xfff3be);
+        sharedGeosAndMats.neonOuterGlowMat.color.setHex(inRedRoom ? 0xff2424 : 0xffe58f);
+        sharedGeosAndMats.neonGlowMat.opacity = (inDarkZone ? 0.12 : 0.24) * glowPulse;
+        sharedGeosAndMats.neonOuterGlowMat.opacity = (inDarkZone ? 0.06 : 0.13) * glowPulse;
+    }
+
+    const neonOffsets = [
+        [0, 0], [2, 0], [-2, 0], [0, 2], [0, -2], [2, 2]
+    ];
+    for (let i = 0; i < DELUXE_NEON_POOL_SIZE; i++) {
+        const entry = deluxeNeonPool[i];
+        const [ox, oz] = neonOffsets[i];
+        const ngx = snapX + ox;
+        const ngz = snapZ + oz;
+        const nCell = getCellAt(ngx, ngz);
+        entry.light.position.set(ngx * CELL_SIZE, WALL_HEIGHT - 0.25, ngz * CELL_SIZE);
+        if (nCell === 1 || nCell === 2) {
+            entry.light.intensity = 0;
+        } else if (nCell === 8) {
+            entry.light.color.setHex(0xff3838);
+            entry.light.intensity = (1.05 + Math.sin(player.elapsed * 9 + entry.flickerPhase) * 0.2) * neonScale;
+        } else if (entry.isDying && player.sanity < 65) {
+            entry.light.color.setHex(0xffb347);
+            const dyingWave = Math.sin(player.elapsed * 7 + entry.flickerPhase);
+            entry.light.intensity = (dyingWave > 0.35 ? 0.45 : 0.08) * neonScale;
+        } else {
+            entry.light.color.setHex(0xfff6d6);
+            const flicker = (entry.isFaulty && Math.sin(player.elapsed * 23 + entry.flickerPhase) > 0.92) ? 0.22 : 0.82;
+            entry.light.intensity = flicker * neonScale;
+        }
+    }
+
+    if (dustPoints && dustPositions) {
+        for (let i = 0; i < DUST_COUNT; i++) {
+            const idx = i * 3;
+            dustPositions[idx + 1] += Math.sin(player.elapsed * 0.7 + i) * 0.08 * dt;
+            if (dustPositions[idx + 1] > WALL_HEIGHT - 0.3) dustPositions[idx + 1] = 0.25;
+            if (dustPositions[idx + 1] < 0.2) dustPositions[idx + 1] = WALL_HEIGHT - 0.35;
+            const relX = dustPositions[idx] - player.x;
+            const relZ = dustPositions[idx + 2] - player.z;
+            if (relX > 17) dustPositions[idx] -= 34;
+            else if (relX < -17) dustPositions[idx] += 34;
+            if (relZ > 17) dustPositions[idx + 2] -= 34;
+            else if (relZ < -17) dustPositions[idx + 2] += 34;
+        }
+        dustPoints.geometry.attributes.position.needsUpdate = true;
+    }
+
+    if (sporePoints && sporePositions && sporePhases) {
+        for (let i = 0; i < SPORE_COUNT; i++) {
+            const idx = i * 3;
+            const phase = sporePhases[i] + player.elapsed * 0.55;
+            sporePositions[idx] += Math.cos(phase) * 0.06 * dt;
+            sporePositions[idx + 1] += Math.sin(phase * 1.3) * 0.05 * dt;
+            const relX = sporePositions[idx] - player.x;
+            const relZ = sporePositions[idx + 2] - player.z;
+            if (relX > 14) sporePositions[idx] -= 28;
+            else if (relX < -14) sporePositions[idx] += 28;
+            if (relZ > 14) sporePositions[idx + 2] -= 28;
+            else if (relZ < -14) sporePositions[idx + 2] += 28;
+        }
+        sporePoints.geometry.attributes.position.needsUpdate = true;
+    }
+
+    updateHUD();
+}
+
+function updateEmfIndicator(dt, closestEntityDist) {
+    const widget = document.getElementById('emf-widget');
+    widget.style.opacity = player.emfOn ? '1' : '0.35';
+    if (!player.emfOn) return;
+
+    const exitDist = level1DemoMode
+        ? Math.hypot(level1Goal.x - player.x, level1Goal.z - player.z)
+        : Math.hypot(exitCell.x * CELL_SIZE - player.x, exitCell.z * CELL_SIZE - player.z);
+    const effectiveDist = Math.min(closestEntityDist, exitDist * 0.9);
+
+    let level = 1;
+    if (effectiveDist < 6) level = 5;
+    else if (effectiveDist < 10) level = 4;
+    else if (effectiveDist < 15) level = 3;
+    else if (effectiveDist < 21) level = 2;
+
+    const colors = ['#58ff8a', '#a6ff4d', '#ffe047', '#ff8c24', '#ff2e2e'];
+    for (let i = 1; i <= 5; i++) {
+        const led = document.getElementById(`emf-${i}`);
+        if (i <= level) {
+            led.style.background = colors[i - 1];
+            led.style.boxShadow = `0 0 8px ${colors[i - 1]}`;
+        } else {
+            led.style.background = 'rgba(255,255,255,0.12)';
+            led.style.boxShadow = 'none';
+        }
+    }
+
+    emfBeepTimer -= dt;
+    if (level >= 2 && emfBeepTimer <= 0) {
+        sound.playEmfBeep(level);
+        emfBeepTimer = Math.max(0.22, 1.4 - level * 0.24);
+    }
+}
+
+// ==========================================
+// 6. INTERACTIONS, HUD & GESTION DES MENUS
+// ==========================================
+let toastTimeout = null;
+function showToast(text, duration = 3500) {
+    const el = document.getElementById('toast-msg');
+    el.textContent = text;
+    el.classList.add('visible');
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => el.classList.remove('visible'), duration);
+}
+
+function toggleFlashlight() {
+    if (player.battery <= 0) {
+        showToast("La batterie de votre lampe est vide.");
+        return;
+    }
+    player.flashlightOn = !player.flashlightOn;
+    sound.playClick(player.flashlightOn ? 680 : 420);
+}
+
+function drinkAlmondWater() {
+    if (noAlmondMode) {
+        showToast("NO-ALMOND MOD actif : aucune Eau d'Amande disponible.");
+        return;
+    }
+    if (player.almondCount <= 0) {
+        showToast("Vous n'avez plus d'Eau d'Amande.");
+        return;
+    }
+    const maxSanity = snailMode ? 200 : 100;
+    player.almondCount--;
+    player.sanity = Math.min(maxSanity, player.sanity + 45);
+    player.stamina = snailMode ? 0 : 100;
+    sound.playClick(740);
+    showToast("Vous buvez une bouteille d'Eau d'Amande. Votre esprit retrouve sa lucidité (+45% Santé Mentale).");
+}
+
+function useSpareBattery() {
+    if (player.batteryCount <= 0) {
+        showToast("Vous n'avez plus de pile de rechange.");
+        return;
+    }
+    if (player.battery > 92) {
+        showToast("La batterie de votre lampe est déjà presque pleine.");
+        return;
+    }
+    player.batteryCount--;
+    player.battery = 100;
+    player.flashlightOn = true;
+    sound.playClick(820);
+    showToast("Pile remplacée : batterie de la lampe torche à 100% !");
+}
+
+function toggleEmfRadar() {
+    player.emfOn = !player.emfOn;
+    sound.playClick(player.emfOn ? 700 : 390);
+    showToast(player.emfOn ? "Détecteur EMF activé." : "Détecteur EMF en veille.");
+}
+
+function pingExitCompass() {
+    const distMeters = level1DemoMode
+        ? Math.max(0, Math.round(Math.hypot(level1Goal.x - player.x, level1Goal.z - player.z)))
+        : Math.max(0, Math.round(Math.hypot(exitCell.x * CELL_SIZE - player.x, exitCell.z * CELL_SIZE - player.z)));
+    sound.playClick(760);
+    showToast(level1DemoMode
+        ? `Balise de sortie de démo à ~${distMeters}m.`
+        : `Signal No-Clip détecté à ~${distMeters}m. Suivez l'indicateur de direction [C].`, 3200);
+}
+
+function handleInteraction() {
+    if (nearNoclipWall) {
+        sound.playClick(880);
+        finishLevel0();
+        return;
+    }
+    if (!activeInteractable) return;
+
+    if (activeInteractable.type === 'almond') {
+        activeInteractable.collected = true;
+        activeInteractable.mesh.visible = false;
+        player.almondCount++;
+        sound.playClick(680);
+        showToast("Bouteille d'Eau d'Amande récupérée [Touche 1 pour boire].");
+    } else if (activeInteractable.type === 'battery') {
+        activeInteractable.collected = true;
+        activeInteractable.mesh.visible = false;
+        player.batteryCount++;
+        sound.playClick(720);
+        showToast("Pile M.E.G. récupérée [Touche 2 pour recharger la lampe].");
+    } else if (activeInteractable.type === 'crate') {
+        activeInteractable.collected = true;
+        activeInteractable.mesh.visible = false;
+        if (!noAlmondMode) {
+            player.almondCount += hellMode ? 0 : 1;
+        }
+        player.batteryCount += hellMode ? 0 : 1;
+        player.glowstickCount += hellMode ? 1 : 2;
+        sound.playClick(760);
+        showToast(hellMode
+            ? "Caisse M.E.G. fouillée (HELL MOD : loot réduit) : +1 Bâton lumineux."
+            : (noAlmondMode
+                ? "Caisse M.E.G. fouillée : +1 Pile, +2 Bâtons lumineux !"
+                : "Caisse M.E.G. fouillée : +1 Eau d'Amande, +1 Pile, +2 Bâtons lumineux !"));
+    } else if (activeInteractable.type === 'doc') {
+        const doc = ARCHIVE_DOCS[activeInteractable.docIndex];
+        player.docsRead.add(doc.id);
+        sound.playClick(580);
+        openDocModal(doc);
+    }
+}
+
+function getCurrentModeLabel() {
+    const parts = [];
+    if (speedrunMode) parts.push('SPEEDRUN MOD');
+    if (hellMode) parts.push('HELL MOD');
+    if (snailMode) parts.push('SNAIL MOD');
+    if (fogBlackoutMode) parts.push('FOG / BLACKOUT');
+    if (noAlmondMode) parts.push('NO-ALMOND MOD');
+    if (redRoomRushMode) parts.push('RED ROOM RUSH');
+    if (modThickFog) parts.push('BROUILLARD ÉPAIS');
+    if (modFastDrain) parts.push('BATTERIE X1.5');
+    if (modHighMadness) parts.push('FOLIE X1.5');
+    return parts.length ? parts.join(' + ') : 'DELUXE • CLASSE 1';
+}
+
+function updateHUD() {
+    const maxSanity = snailMode ? 200 : 100;
+    document.getElementById('txt-sanity').textContent = `${Math.round(player.sanity)}%`;
+    document.getElementById('fill-sanity').style.width = `${Math.min(100, (player.sanity / maxSanity) * 100)}%`;
+
+    document.getElementById('txt-stamina').textContent = snailMode ? '0% (AUCUNE)' : `${Math.round(player.stamina)}%`;
+    document.getElementById('fill-stamina').style.width = snailMode ? '0%' : `${player.stamina}%`;
+
+    document.getElementById('txt-battery').textContent = `${Math.round(player.battery)}%`;
+    document.getElementById('fill-battery').style.width = `${player.battery}%`;
+
+    document.getElementById('txt-almond').textContent = noAlmondMode ? '0 (LOCK)' : player.almondCount;
+    document.getElementById('txt-batteries').textContent = player.batteryCount;
+    document.getElementById('txt-glowsticks').textContent = player.glowstickCount;
+    document.getElementById('hud-notes').textContent = `${player.docsRead.size}/${ARCHIVE_DOCS.length}`;
+    document.getElementById('hud-seed').textContent = currentSeed;
+
+    let baseModeLabel = getCurrentModeLabel();
+    if (level1DemoMode) baseModeLabel = "DÉMO NIVEAU 1 • L'ENTREPÔT";
+    document.getElementById('hud-mode-tag').textContent = baseModeLabel;
+
+    const h = Math.floor(player.elapsed / 3600).toString().padStart(2, '0');
+    const m = Math.floor((player.elapsed % 3600) / 60).toString().padStart(2, '0');
+    const s = Math.floor(player.elapsed % 60).toString().padStart(2, '0');
+    const srMin = Math.floor(speedrunElapsed / 60).toString().padStart(2, '0');
+    const srSec = Math.floor(speedrunElapsed % 60).toString().padStart(2, '0');
+    const srMs = Math.floor((speedrunElapsed % 1) * 100).toString().padStart(2, '0');
+    document.getElementById('hud-timer').textContent = speedrunMode ? `${srMin}:${srSec}.${srMs}` : `${h}:${m}:${s}`;
+    document.getElementById('hud-speedrun-badge').style.display = speedrunMode ? 'inline' : 'none';
+
+    const dot = document.getElementById('reticle-dot');
+    const prompt = document.getElementById('action-prompt');
+    if (nearNoclipWall) {
+        dot.classList.add('interactive');
+        prompt.classList.add('visible');
+        prompt.textContent = level1DemoMode
+            ? "[E] TERMINER LA DÉMO DU NIVEAU 1"
+            : "[E] TRAVERSER LA FAILLE (NO-CLIP VERS NIVEAU 1)";
+    } else if (activeInteractable) {
+        dot.classList.add('interactive');
+        prompt.classList.add('visible');
+        const labels = {
+            almond: "[E] PRENDRE L'EAU D'AMANDE",
+            battery: "[E] PRENDRE LA PILE M.E.G.",
+            crate: "[E] FOUILLER LA CAISSE DE RAVITAILLEMENT",
+            doc: "[E] LIRE L'ARCHIVE M.E.G."
+        };
+        prompt.textContent = labels[activeInteractable.type] || "[E] INTERAGIR";
+    } else {
+        dot.classList.remove('interactive');
+        prompt.classList.remove('visible');
+    }
+}
+
+// ==========================================
+// 7. TRANSITIONS D'ÉTATS (MENU, JEU, PAUSE)
+// ==========================================
+function startGame() {
+    sound.init();
+    sound.playClick(600);
+
+    if (level1DemoMode) {
+        buildLevel1DemoGeometry();
+        player.x = 0;
+        player.z = 11;
+    } else {
+        clearLevel1DemoGroup();
+        buildLevel0Geometry();
+        player.x = spawnCell.x * CELL_SIZE;
+        player.z = spawnCell.z * CELL_SIZE;
+    }
+    player.yaw = 0;
+    player.pitch = 0;
+    player.vx = 0;
+    player.vz = 0;
+    player.sanity = snailMode ? 200 : 100;
+    player.stamina = snailMode ? 0 : 100;
+    player.battery = 100;
+    player.flashlightOn = true;
+    player.emfOn = true;
+    player.almondCount = noAlmondMode ? 0 : 1;
+    player.batteryCount = 1;
+    player.glowstickCount = 4;
+    player.glowsticksPlaced = 0;
+    player.distanceWalked = 0;
+    player.docsRead.clear();
+    player.startTime = performance.now();
+    player.elapsed = 0;
+    speedrunElapsed = 0;
+    torchSwayYaw = 0;
+    torchSwayPitch = 0;
+
+    document.getElementById('sanity-vignette').style.boxShadow = 'inset 0 0 120px rgba(180, 15, 15, 0)';
+    document.getElementById('main-menu').classList.add('hidden');
+    document.getElementById('end-modal').classList.add('hidden');
+    document.getElementById('pause-modal').classList.add('hidden');
+    document.getElementById('hud').classList.remove('hidden');
+
+    appState = 'PLAYING';
+
+    let startToast = `Secteur infini #${currentSeed} généré. Balisez votre route [G], surveillez le radar EMF [R] et trouvez la sortie.`;
+    if (level1DemoMode) startToast = "DÉMO NIVEAU 1 (« L'ENTREPÔT ») : Explorez l'entrepôt industriel et rejoignez la balise verte !";
+    else if (hellMode) startToast = `HELL MOD (#${currentSeed}) : Santé -2×, Loots ÷2 et sortie à ≥300m !`;
+    else if (snailMode) startToast = `SNAIL MOD (#${currentSeed}) : Sans stamina, 200% vie, vitesse 75% et sortie à ≤100m.`;
+    else if (fogBlackoutMode) startToast = `FOG / BLACKOUT (#${currentSeed}) : Brouillard épais et néons très affaiblis.`;
+    else if (noAlmondMode) startToast = `NO-ALMOND MOD (#${currentSeed}) : Aucune Eau d'Amande disponible.`;
+    else if (redRoomRushMode) startToast = `RED ROOM RUSH (#${currentSeed}) : Red Rooms fréquentes à fort risque mental.`;
+    else if (speedrunMode) startToast = `SPEEDRUN MOD (#${currentSeed}) : Vitesse boostée & minuteur actif. Easter eggs désactivés !`;
+
+    showToast(startToast, 5500);
+    safeRequestPointerLock();
+}
+
+function pauseGame() {
+    if (appState !== 'PLAYING') return;
+    appState = 'PAUSED';
+    if (document.exitPointerLock) {
+        try { document.exitPointerLock(); } catch (_) {}
+    }
+    document.getElementById('pause-modal').classList.remove('hidden');
+}
+
+function resumeGame() {
+    document.getElementById('pause-modal').classList.add('hidden');
+    appState = 'PLAYING';
+    safeRequestPointerLock();
+}
+
+function openDocModal(doc) {
+    appState = 'DOC';
+    if (document.exitPointerLock) {
+        try { document.exitPointerLock(); } catch (_) {}
+    }
+    document.getElementById('doc-modal-title').textContent = doc.title;
+    document.getElementById('doc-modal-body').textContent = doc.body;
+    document.getElementById('doc-modal').classList.remove('hidden');
+}
+
+function closeDocModal() {
+    document.getElementById('doc-modal').classList.add('hidden');
+    appState = 'PLAYING';
+    safeRequestPointerLock();
+}
+
+function returnToMainMenu() {
+    appState = 'MENU';
+    level1DemoMode = false;
+    clearLevel1DemoGroup();
+    if (document.exitPointerLock) {
+        try { document.exitPointerLock(); } catch (_) {}
+    }
+    document.getElementById('hud').classList.add('hidden');
+    document.getElementById('pause-modal').classList.add('hidden');
+    document.getElementById('end-modal').classList.add('hidden');
+    document.getElementById('main-menu').classList.remove('hidden');
+}
+
+function finishLevel0() {
+    appState = 'END';
+    if (document.exitPointerLock) {
+        try { document.exitPointerLock(); } catch (_) {}
+    }
+    const mins = Math.floor(player.elapsed / 60).toString().padStart(2, '0');
+    const secs = Math.floor(player.elapsed % 60).toString().padStart(2, '0');
+    const modeLabel = level1DemoMode ? 'DÉMO NIVEAU 1' : getCurrentModeLabel();
+    let recordLine = '';
+    if (speedrunMode && !level1DemoMode) {
+        const prevBest = parseFloat(localStorage.getItem('backrooms_deluxe_best_speedrun') || '0');
+        const isNewBest = prevBest === 0 || speedrunElapsed < prevBest;
+        const bestVal = isNewBest ? speedrunElapsed : prevBest;
+        if (isNewBest) localStorage.setItem('backrooms_deluxe_best_speedrun', bestVal.toFixed(2));
+        const bMin = Math.floor(bestVal / 60).toString().padStart(2, '0');
+        const bSec = Math.floor(bestVal % 60).toString().padStart(2, '0');
+        const bMs = Math.floor((bestVal % 1) * 100).toString().padStart(2, '0');
+        recordLine = `<br>• Meilleur chrono Speedrun : <strong>${bMin}:${bSec}.${bMs}</strong>${isNewBest ? ' (NOUVEAU RECORD)' : ''}`;
+    }
+
+    document.getElementById('hud').classList.add('hidden');
+    document.getElementById('end-heading').textContent = level1DemoMode ? "DÉMO NIVEAU 1 TERMINÉE" : "NIVEAU 0 TERMINÉ — NO-CLIP RÉUSSI";
+    document.getElementById('end-heading').style.color = "var(--phosphor)";
+    document.getElementById('end-desc').innerHTML = level1DemoMode
+        ? `Vous avez terminé l'aperçu du <strong>Niveau 1 (« L'Entrepôt »)</strong> !<br><br>• Temps : <strong>${mins}:${secs}</strong> • Distance : <strong>${Math.round(player.distanceWalked)}m</strong>`
+        : `
+        Vous avez survécu au complexe #${currentSeed} (<strong>${modeLabel}</strong>) et effectué un <strong>no-clip réussi hors du Niveau 0</strong>.<br><br>
+        • Temps d'exploration : <strong>${mins}:${secs}</strong>${recordLine}<br>
+        • Distance parcourue : <strong>${Math.round(player.distanceWalked)}m</strong> • Bâtons posés : <strong>${player.glowsticksPlaced}</strong><br>
+        • Archives M.E.G. récupérées : <strong>${player.docsRead.size} / ${ARCHIVE_DOCS.length}</strong><br>
+        • Santé Mentale conservée : <strong>${Math.round(player.sanity)}%</strong>
+    `;
+    document.getElementById('end-modal').classList.remove('hidden');
+}
+
+function triggerGameOver(reason) {
+    appState = 'END';
+    if (document.exitPointerLock) {
+        try { document.exitPointerLock(); } catch (_) {}
+    }
+    const mins = Math.floor(player.elapsed / 60).toString().padStart(2, '0');
+    const secs = Math.floor(player.elapsed % 60).toString().padStart(2, '0');
+
+    document.getElementById('hud').classList.add('hidden');
+    document.getElementById('end-heading').textContent = "SIGNAL PERDU — DISPARU DANS LE HALL";
+    document.getElementById('end-heading').style.color = "var(--danger)";
+    document.getElementById('end-desc').innerHTML = `
+        ${reason}<br><br>
+        • Mode : <strong>${getCurrentModeLabel()}</strong><br>
+        • Durée de survie (Seed #${currentSeed}) : <strong>${mins}:${secs}</strong><br>
+        • Distance parcourue : <strong>${Math.round(player.distanceWalked)}m</strong> • Bâtons posés : <strong>${player.glowsticksPlaced}</strong><br>
+        • Archives M.E.G. récupérées : <strong>${player.docsRead.size} / ${ARCHIVE_DOCS.length}</strong>
+    `;
+    document.getElementById('end-modal').classList.remove('hidden');
+}
+
+// ==========================================
+// 8. LIAISON DES BOUTONS UI & PARAMÈTRES
+// ==========================================
+const btnModeSpeedrun = document.getElementById('btn-mode-speedrun');
+const btnModeHell = document.getElementById('btn-mode-hell');
+const btnModeSnail = document.getElementById('btn-mode-snail');
+const btnModeFog = document.getElementById('btn-mode-fog');
+const btnModeNoAlmond = document.getElementById('btn-mode-noalmond');
+const btnModeRedRush = document.getElementById('btn-mode-redrush');
+
+function setGameMode(mode) {
+    speedrunMode = (mode === 'speedrun');
+    hellMode = (mode === 'hell');
+    snailMode = (mode === 'snail');
+    fogBlackoutMode = (mode === 'fog');
+    noAlmondMode = (mode === 'noalmond');
+    redRoomRushMode = (mode === 'redrush');
+    easterEggBuffer = "";
+
+    btnModeSpeedrun.classList.toggle('active', mode === 'speedrun');
+    btnModeHell.classList.toggle('active', mode === 'hell');
+    btnModeSnail.classList.toggle('active', mode === 'snail');
+    btnModeFog.classList.toggle('active', mode === 'fog');
+    btnModeNoAlmond.classList.toggle('active', mode === 'noalmond');
+    btnModeRedRush.classList.toggle('active', mode === 'redrush');
+    sound.playClick(mode === 'hell' || mode === 'redrush' ? 320 : (mode === 'snail' ? 460 : (mode === 'speedrun' ? 840 : 620)));
+}
+
+btnModeSpeedrun.addEventListener('click', () => setGameMode('speedrun'));
+btnModeHell.addEventListener('click', () => setGameMode('hell'));
+btnModeSnail.addEventListener('click', () => setGameMode('snail'));
+btnModeFog.addEventListener('click', () => setGameMode('fog'));
+btnModeNoAlmond.addEventListener('click', () => setGameMode('noalmond'));
+btnModeRedRush.addEventListener('click', () => setGameMode('redrush'));
+
+const modThickFogBtn = document.getElementById('mod-thick-fog');
+const modFastDrainBtn = document.getElementById('mod-fast-drain');
+const modHighMadnessBtn = document.getElementById('mod-high-madness');
+
+modThickFogBtn.addEventListener('click', () => {
+    modThickFog = !modThickFog;
+    modThickFogBtn.classList.toggle('active', modThickFog);
+    sound.playClick(660);
+});
+modFastDrainBtn.addEventListener('click', () => {
+    modFastDrain = !modFastDrain;
+    modFastDrainBtn.classList.toggle('active', modFastDrain);
+    sound.playClick(660);
+});
+modHighMadnessBtn.addEventListener('click', () => {
+    modHighMadness = !modHighMadness;
+    modHighMadnessBtn.classList.toggle('active', modHighMadness);
+    sound.playClick(660);
+});
+
+document.getElementById('btn-bonus-launch').addEventListener('click', () => {
+    level1DemoMode = false;
+    if (!speedrunMode && !hellMode && !snailMode && !fogBlackoutMode && !noAlmondMode && !redRoomRushMode) {
+        setGameMode('speedrun');
+    }
+    document.getElementById('modal-bonus').classList.add('hidden');
+    startGame();
+});
+
+document.getElementById('btn-launch-level1-demo').addEventListener('click', () => {
+    level1DemoMode = true;
+    setGameMode('normal');
+    document.getElementById('modal-bonus').classList.add('hidden');
+    startGame();
+});
+
+document.getElementById('btn-end-level1-demo').addEventListener('click', () => {
+    level1DemoMode = true;
+    setGameMode('normal');
+    startGame();
+});
+
+document.getElementById('btn-play').addEventListener('click', () => {
+    level1DemoMode = false;
+    setGameMode('normal');
+    startGame();
+});
+document.getElementById('btn-replay').addEventListener('click', startGame);
+document.getElementById('btn-end-menu').addEventListener('click', returnToMainMenu);
+document.getElementById('btn-quit-menu').addEventListener('click', returnToMainMenu);
+document.getElementById('btn-hud-pause').addEventListener('click', pauseGame);
+document.getElementById('btn-resume').addEventListener('click', resumeGame);
+document.getElementById('btn-close-doc').addEventListener('click', closeDocModal);
+document.getElementById('btn-use-almond').addEventListener('click', drinkAlmondWater);
+document.getElementById('btn-use-battery').addEventListener('click', useSpareBattery);
+document.getElementById('btn-drop-glow').addEventListener('click', dropGlowstick);
+document.getElementById('btn-open-bonus').addEventListener('click', () => {
+    document.getElementById('modal-bonus').classList.remove('hidden');
+});
+document.getElementById('btn-open-lore').addEventListener('click', () => {
+    document.getElementById('modal-lore').classList.remove('hidden');
+});
+document.getElementById('btn-open-settings').addEventListener('click', () => {
+    document.getElementById('modal-settings').classList.remove('hidden');
+});
+document.getElementById('btn-pause-settings').addEventListener('click', () => {
+    document.getElementById('modal-settings').classList.remove('hidden');
+});
+document.getElementById('btn-open-controls').addEventListener('click', () => {
+    document.getElementById('modal-controls').classList.remove('hidden');
+});
+
+document.querySelectorAll('.close-x[data-close]').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.getElementById(btn.dataset.close).classList.add('hidden');
+    });
+});
+
+document.getElementById('opt-sens').addEventListener('input', (e) => {
+    settings.sensitivity = parseFloat(e.target.value);
+});
+document.getElementById('opt-fov').addEventListener('input', (e) => {
+    settings.fov = parseInt(e.target.value, 10);
+    camera.fov = settings.fov;
+    camera.updateProjectionMatrix();
+});
+document.getElementById('opt-bob').addEventListener('change', (e) => {
+    settings.headBob = parseFloat(e.target.value);
+});
+document.getElementById('opt-vhs').addEventListener('change', (e) => {
+    const vhsEl = document.getElementById('vhs-layer');
+    if (e.target.value === 'on') vhsEl.classList.remove('off');
+    else vhsEl.classList.add('off');
+});
+
+const optFullscreen = document.getElementById('opt-fullscreen');
+
+function isFullscreenActive() {
+    return !!(
+        document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        document.mozFullScreenElement ||
+        document.msFullscreenElement
+    );
+}
+
+function setFullscreenMode(enable) {
+    const rootEl = document.documentElement;
+    try {
+        if (enable && !isFullscreenActive()) {
+            const req = rootEl.requestFullscreen || rootEl.webkitRequestFullscreen || rootEl.mozRequestFullScreen || rootEl.msRequestFullscreen;
+            if (req) {
+                const promise = req.call(rootEl);
+                if (promise && typeof promise.catch === 'function') {
+                    promise.catch(() => {
+                        showToast("Plein écran non autorisé par ce navigateur ou conteneur.");
+                        optFullscreen.value = 'off';
+                    });
+                }
+            } else {
+                showToast("Plein écran non supporté sur cet appareil.");
+                optFullscreen.value = 'off';
+            }
+        } else if (!enable && isFullscreenActive()) {
+            const exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+            if (exit) {
+                const promise = exit.call(document);
+                if (promise && typeof promise.catch === 'function') {
+                    promise.catch(() => {});
+                }
+            }
+        }
+    } catch (_) {
+        optFullscreen.value = isFullscreenActive() ? 'on' : 'off';
+    }
+}
+
+optFullscreen.addEventListener('change', (e) => {
+    setFullscreenMode(e.target.value === 'on');
+});
+
+['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange'].forEach(evt => {
+    document.addEventListener(evt, () => {
+        optFullscreen.value = isFullscreenActive() ? 'on' : 'off';
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5) * renderScale);
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+});
+
+document.getElementById('opt-vol').addEventListener('input', (e) => {
+    sound.setVolume(parseFloat(e.target.value));
+});
+document.getElementById('opt-qual').addEventListener('change', (e) => {
+    renderScale = parseFloat(e.target.value);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5) * renderScale);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+document.querySelectorAll('.m-btn[data-key]').forEach(btn => {
+    const code = btn.dataset.key;
+    btn.addEventListener('touchstart', (e) => { e.preventDefault(); keys[code] = true; });
+    btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[code] = false; });
+});
+const mSprintBtn = document.getElementById('m-sprint');
+mSprintBtn.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    keys['ShiftLeft'] = true;
+    mSprintBtn.style.borderColor = 'var(--phosphor)';
+    mSprintBtn.style.color = 'var(--phosphor)';
+});
+const releaseSprint = (e) => {
+    if (e) e.preventDefault();
+    keys['ShiftLeft'] = false;
+    keys['ShiftRight'] = false;
+    mSprintBtn.style.borderColor = 'var(--border-gold)';
+    mSprintBtn.style.color = '#fff';
+};
+mSprintBtn.addEventListener('touchend', releaseSprint);
+mSprintBtn.addEventListener('touchcancel', releaseSprint);
+document.getElementById('m-interact').addEventListener('touchstart', (e) => { e.preventDefault(); handleInteraction(); });
+document.getElementById('m-flash').addEventListener('touchstart', (e) => { e.preventDefault(); toggleFlashlight(); });
+document.getElementById('m-glow').addEventListener('touchstart', (e) => { e.preventDefault(); dropGlowstick(); });
+
+// ==========================================
+// 9. BOUCLE DE RENDU 3D & ANIMATION DU MENU
+// ==========================================
+let prevTime = performance.now();
+
+function animate(now) {
+    const rawDt = (now - prevTime) / 1000;
+    prevTime = now;
+    const dt = Math.max(0.001, Math.min(0.033, rawDt));
+
+    for (const f of flickeringNeons) {
+        if (Math.random() < 0.05) {
+            const on = Math.random() > 0.45;
+            f.light.intensity = on ? f.baseIntensity : 0.05;
+        }
+    }
+
+    if (noclipMesh) {
+        noclipMesh.material.emissiveIntensity = 0.4 + Math.sin(now * 0.005) * 0.25;
+    }
+
+    if (appState === 'MENU') {
+        const t = now * 0.00025;
+        camera.rotation.order = 'YXZ';
+        camera.position.set(manilaCenter.x * CELL_SIZE + Math.cos(t) * 2.2, 1.72, manilaCenter.z * CELL_SIZE + Math.sin(t) * 2.2);
+        camera.rotation.y = -t - Math.PI / 2;
+        camera.rotation.x = Math.sin(t * 2) * 0.04;
+        camera.rotation.z = 0;
+        playerAmbientLight.position.set(camera.position.x, 2.7, camera.position.z);
+        flashlight.intensity = 1.4;
+    } else if (appState === 'PLAYING') {
+        updatePlayerAndCamera(dt);
+    }
+
+    renderer.render(scene, camera);
+    requestAnimationFrame(animate);
+}
+
+window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5) * renderScale);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+window.onload = () => {
+    buildLevel0Geometry();
+    requestAnimationFrame(animate);
+};
+</script>
+</body>
+</html>
